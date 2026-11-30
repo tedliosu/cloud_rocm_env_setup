@@ -324,6 +324,11 @@ For pip-installed packages, explicitly declare every dependency imported or
 directly required by the repository's adopted workloads, including established
 compatibility ranges or pins. Use the ordinary resolver and preserve dependency
 metadata supplied by upstream wheels for dependencies that are only transitive.
+Use isolated environments rather than `--break-system-packages` or equivalent
+package-manager bypasses. When a reviewed security floor applies only if a
+transitive package is present, prefer a constraints input over making that
+package an artificial direct workload requirement; do not create a general
+security constraints file without concrete affected packages and versions.
 Do not use `--no-deps`, manually mirror transitive requirements, or otherwise
 custom-resolve an environment merely to make package sources or versions look
 more explicit. An exception requires a reviewed concrete defect such as a known
@@ -369,6 +374,16 @@ building a multi-generation compatibility subsystem. If provisioning cannot
 reliably select a supported generation, describe the provider as transitional
 or not reliably supported until that changes.
 
+Do not encode a permanently moving "latest kernel" requirement. When a
+verified advisory materially affects a selected provider generation, record a
+release- and package-specific minimum fixed kernel and require the running
+kernel to satisfy it before making the affected validation or support claim.
+Then validate that security-fixed kernel with the selected AMDGPU generation;
+vendor user-space compatibility tables do not prove that a DKMS module builds
+and runs on every later kernel. Deterministic monitoring may report relevant
+critical-advisory or vendor-support drift, but it must not update an accepted
+kernel, driver, or trust decision automatically.
+
 Do not assume that a paid cloud VM remains available across tasks or testing
 rounds. Prefer completing a coherent batch of locally testable or common
 refactors before the next provider integration test so that one paid run
@@ -395,6 +410,12 @@ evidence of readiness.
 Preserve these boundaries:
 
 - AMD DevCloud instance provisioning remains manual.
+- Use narrowly scoped named API contexts. An ordinary provisioning token may
+  remain available when the user deliberately stores and protects it for
+  reuse; recommend provider-side revocation and local context removal for
+  intentionally temporary tokens. Keep the more privileged destructive
+  rebuild token separate and short-lived. Never put either token in repository
+  files, commands, retained logs, or environment receipts.
 - Automate only the demonstrated root-to-user handoff and in-VM bare-OS ROCm
   and packaged environment.
 - Require the root bootstrap to run as root and receive the target username and
@@ -543,16 +564,23 @@ considered for some other bounded use only after a separate concrete bootstrap
 requirement is reviewed; this decision does not change the validated ROCm 7.2.3
 MI300X baseline.
 
-### RX 7600 XT retirement
+### RX 7600 XT retirement and local `gfx1101` staging
 
-The RX 7600 XT `gfx1102` desktop is retired inventory awaiting sale or handoff,
-not an active ROCm workstation.
+The RX 7600 XT `gfx1102` card remains retired inventory awaiting sale or
+handoff. Its former Ryzen 7 7700X host has instead been retained temporarily as
+a local Radeon PRO W7700 `gfx1101` integration and staging testbed.
 
 - Do not recommend additional local `gfx1102` testing as a prerequisite for
   retirement or sale.
-- Do not make repository work depend on restoring that machine.
+- The W7700 testbed may answer architecture-level questions inexpensively, but
+  do not treat it as proof of Azure V710 SR-IOV, firmware, hypervisor, provider
+  image, or cloud-driver behavior. Azure remains authoritative for those
+  provider-specific claims.
+- Do not make supported setup or validation depend on retaining the local
+  testbed. It is expected to be a temporary role, not a new supported provider
+  or permanent hardware requirement.
 - Do not repeat the already completed cloud-substitution drill.
-- Sale listing, pricing, packaging, and handoff are personal logistics, not
+- Card sale logistics and later personal workstation upgrades are not
   repository tasks.
 
 ### Hot Aisle substitution and profiling
@@ -1031,6 +1059,12 @@ Provider-supported OS, driver, kernel, and APT state should remain conservative.
   provider failures.
 - Never recommend broad artifact deletion for stage recovery. Identify the
   exact stage marker and artifacts owned by that stage.
+- On a failed setup stage, stop and preserve the observed state and diagnostic
+  evidence by default. Automatic rollback is appropriate only for trivial,
+  fully project-owned, well-characterized, low-risk state. Package-manager,
+  DKMS, driver, persistent-system, and otherwise ambiguous partial failures
+  require explicit diagnosis and recovery rather than a guessed compensating
+  transaction.
 
 Ollama installation and model pulls remain manual because mutable registry
 artifacts cannot currently be pinned reliably enough for the bootstrap

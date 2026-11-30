@@ -154,7 +154,10 @@ overlaps its existing bootstrap scope.
       not execution of the custom application.
 - ResNet-50 vs ViT-B/16 classification and resource usage performance project
 - ComfyUI 2D image generation:
-    - FLUX.x [dev] (where "x" is 1 or greater)
+    - FLUX.1 and FLUX.2 models at the `[dev]` tier or a less
+      resource-intensive tier. This family-level scope does not promise that
+      every included model fits or runs on every provider. FLUX.1 `[dev]` FP8
+      remains the repository's current implemented validation path.
 - Ollama-powered LLM inferencing:
     - Use **local** `open-webui` install for GUI frontend, for streamlined experience and software maintenance; please see [official Open WebUI documentation](https://docs.openwebui.com/getting-started/quick-start/connect-a-provider/starting-with-ollama/) for more relevant configuration details
     - Target model families:
@@ -162,6 +165,9 @@ overlaps its existing bootstrap scope.
         - gpt-oss (2025 version and newer)
         - Mistral Small (3 and above)
         - (optionally) Llama (3.3 and above)
+    - Ollama is the lowest-priority target workload and is primarily intended
+      for GPUs with at least 24 GB of VRAM. Its manual path is a convenience,
+      not a currently automated or accepted validation gate.
     - Please see [Additional Notes](#additional-notes) sub-section for why Ollama runtime setup and validation are intentionally excluded from bootstrap scripts.
 - Applied GMV aggregation:
     - Filter completed order items, derive `order_date` from `created_at`, group
@@ -253,6 +259,17 @@ overlaps its existing bootstrap scope.
     - An explicitly confirmed `doctl` create used the discovered size, region, image, and an existing account SSH key. The separately managed existing cloud firewall was attached before SSH access. The resulting Droplet appeared in the AMD DevCloud portal at the first manual refresh approximately five to eight minutes after creation; this proves portal visibility, not the exact propagation time.
     - After the complete guest acceptance and evidence retrieval, an explicitly confirmed `doctl` delete succeeded. A subsequent API lookup of the exact Droplet returned `404`, and the Droplet was absent at the first manual portal refresh less than four minutes later. The repository did not automate either lifecycle decision.
     - The tested path made no project-management API calls and relied on the account's existing default-project placement. The canonical guide should preserve that boundary rather than request project-mutation scopes or automate project creation, selection, or reassignment. A user who needs non-default project organization must review and perform that separate provider-side operation deliberately.
+    - On 2026-11-17, another fresh presentation-day lifecycle reconstructed
+      the documented ROCm 7.2.3 packaged environment, passed the representative
+      HIP, hipCollections, PyTorch, Triton, AMD CuPy, Numba/TBB, and hipCIM
+      checks used for that workflow, and was destroyed afterward. The narrowly
+      scoped temporary token was revoked provider-side and its local `doctl`
+      context was removed.
+    - During that teardown, the first lookup after a successful delete request
+      still reported the exact Droplet as active; a later lookup returned the
+      expected `404`. This establishes bounded control-plane propagation delay
+      as a normal possibility, not a reason to resend deletion against another
+      resource or to promise an exact disappearance interval.
 15. Version-stamped AMD DevCloud split-driver compatibility evidence:
     - On 2026-10-31, the DevCloud system upgrade selected Ubuntu kernel `6.8.0-147-generic`. The previously accepted `amdgpu-dkms` `1:6.16.13.30300300-2327507.24.04` failed to build because its source called `pci_resize_resource()` with three arguments while the current Ubuntu headers required four. This is a superseding environment observation, not evidence that the earlier accepted kernels failed.
     - AMD's current [driver compatibility matrix](https://instinct.docs.amd.com/projects/amdgpu-docs/en/latest/compatibility/compatibility-matrix.html) lists AMD GPU Driver 31.60.x as compatible with ROCm 7.2.x. A controlled compatibility probe at reviewed repository commit `0dd89d8` changed only the AMDGPU source to AMD's 31.60 Noble repository, installed `amdgpu-dkms` `1:7.1.9.31600000-2407772.24.04`, and let APT resolve `amdgpu-dkms-firmware` `1:31.60.0.0.31600000-2407772.24.04`.
@@ -264,10 +281,46 @@ overlaps its existing bootstrap scope.
     - The acceptance probe reported `amdgpu-dkms` `1:7.1.9.31600000-2407772.24.04`, APT-resolved `amdgpu-dkms-firmware` `1:31.60.0.0.31600000-2407772.24.04`, AMD SMI `26.2.2.70203-90~24.04`, one AMD Instinct MI300X VF with native `gfx942`, `rocm7.2.3` `7.2.3.70203-90~24.04`, HIP `7.2.53211-c2d9476115`, Python 3.12.3, and PyTorch 2.11.0 with ROCm 7.2. The packaged environment contained `amd-cupy` 13.5.1, `amd-hipcim` 25.10.0, NumPy 2.5.4, and Numba 0.68.1; `pip check` reported no broken requirements.
     - The strict common validator passed the complete baseline and packaged AMD RAPIDS gate before and after a completed-state setup rerun. The rerun repeated the driver and versioned-path checks, skipped every completed setup and reboot stage, and exited successfully. Both validator runs passed the packaged CuPy custom-kernel, Numba/TBB, and hipCIM Canny checks; the Canny comparison disagreed on zero of 20,480 pixels.
     - Separate root-handoff and tmux-backed acceptance transcripts were retained outside the repository and their SHA-256 values matched after retrieval. The exact Droplet was then deleted manually, and a subsequent lookup returned `404`. This closes the split-driver acceptance requirement for the experimental DevCloud generation. It does not establish optional hipDF components, arbitrary ROCm/Python combinations, future-image compatibility, or first-class DevCloud support.
+    - On 2026-11-29, Canonical's
+      [CVE-2026-98432 record](https://ubuntu.com/security/CVE-2026-98432)
+      classified the kernel issue as Critical and identified
+      `6.8.0-149.149` as the fixed Ubuntu 24.04 GA `linux` package version.
+      The accepted `6.8.0-147-generic` result remains historical compatibility
+      evidence but is below that advisory-specific security floor. A later
+      acceptance must use a fixed kernel and separately prove that the selected
+      AMDGPU generation still builds, loads, and passes the required workloads.
 
 # TODOs
 
 ## Current Focus
+
+### Ubuntu GA Kernel Security and AMDGPU Compatibility
+
+- [ ] Establish the smallest advisory-specific security floor for the affected
+  experimental DevCloud generation:
+    - Treat Ubuntu 24.04 GA `linux` `6.8.0-149.149` as the minimum fixed package
+      version for CVE-2026-98432; do not generalize this into a permanently
+      moving latest-kernel requirement.
+    - Determine why the current `apt-get upgrade` path may keep a required
+      kernel transition back, then fail closed before validation claims success
+      if the running kernel remains below a verified applicable floor.
+    - Verify the selected AMDGPU driver through DKMS build, reboot, device and
+      architecture checks, and representative workloads on the fixed kernel.
+      AMD's driver/user-space compatibility matrix does not establish arbitrary
+      later-kernel compatibility.
+    - Complete local logic and mocked failure-path checks before scheduling one
+      consolidated paid DevCloud acceptance round.
+- [ ] Evaluate one bounded, low-noise scheduled monitor for Critical Ubuntu
+  24.04 GA `linux` advisories and relevant AMD support-document drift:
+    - Prefer Canonical's recommended machine-readable
+      [Ubuntu OVAL data](https://ubuntu.com/security/oval); Canonical says its
+      JSON Security API remains a work in progress and should not be used for
+      production automation.
+    - Report a new affected advisory, fixed-version change, or reviewed AMD
+      support-identity change without automatically updating an accepted
+      kernel, driver, hash, or compatibility decision.
+    - Keep the allowlist narrow and aggregate non-actionable observations so
+      this does not become a host scanner or routine alert stream.
 
 ### AMD DevCloud `doctl` Installation Example
 
@@ -302,6 +355,39 @@ overlaps its existing bootstrap scope.
   repository, and immutable-ref contracts where reproducibility warrants them.
   Keep this bounded to current dependencies; do not adopt vendoring or a
   general dependency framework by default.
+- [ ] Make the pinned CMake stage handle existing state intentionally while
+  hardening the Kitware trust path:
+    - Skip when the installed CMake version exactly matches the selected pin.
+    - Refuse a different installed version with a clear diagnostic instead of
+      relying on incidental APT downgrade or conflict behavior.
+    - Treat a pin change as a reviewed environment-generation transition.
+- [ ] Assess whether the DevCloud repository-bootstrap `amdgpu-install`
+  package can drift through later ordinary APT upgrades after the 31.60 driver
+  source is selected:
+    - Preserve exact installed-version admission checks.
+    - Add an APT pin or hold only if the drift path is demonstrated and its
+      explicit update/unhold transition is documented; do not accumulate
+      permanent package-manager state merely as a precaution.
+- [ ] Define a bounded Python security-floor mechanism only for demonstrated
+  affected dependencies:
+    - Use constraints when the rule is "if this transitive package is present,
+      it must meet this floor" rather than adding an artificial direct
+      requirement.
+    - Account separately for the initial pip process that creates or upgrades
+      the environment; a later constraints file cannot retroactively secure
+      that process.
+    - On Ubuntu 24.04, decide between two bounded initial-pip trust paths:
+        - retain the APT-provided `python3-virtualenv` and seed pip, explicitly
+          opt the initial pip 24.0 network operation into `truststore`, and
+          verify that it uses the system CA store as intended; or
+        - install an exact reviewed newer pip wheel from controlled local
+          storage after verifying its source, filename, and repository-recorded
+          digest, before allowing that pip process to access the network.
+    - Record `python3-virtualenv` as an APT-managed project requirement only if
+      the selected path proves the required system-CA behavior. Do not infer
+      that behavior merely from APT ownership of the environment-creation tool.
+    - Do not introduce `--break-system-packages`, `--no-deps`, a vendored wheel
+      collection, or a general vulnerability resolver to implement this work.
 
 ### Public Release Readiness
 
@@ -363,6 +449,17 @@ overlaps its existing bootstrap scope.
 - [ ] Document the experimental attention warning emitted by PyTorch 2.11.x on Azure Pro V710.
     - Explain that the repository intentionally leaves the experimental attention implementation disabled by default.
     - Treat enabling it as an optional per-workload experiment.
+
+### Azure PyTorch BLAS Selection
+
+- [ ] On the next applicable Azure Pro V710 acceptance round, inspect
+  PyTorch's default BLAS backend and test command-scoped
+  `TORCH_BLAS_PREFER_HIPBLASLT=1` on the existing FLUX.1 `[dev]` workflow:
+    - A local Radeon PRO W7700 `gfx1101` testbed measured a modest improvement
+      for that workload, but this is an investigation lead rather than Azure
+      evidence or a universal performance claim.
+    - Do not enable the variable by default or infer Azure SR-IOV, firmware,
+      image, or driver behavior from the local testbed.
 
 ### Azure Non-Root System Log Access
 
@@ -430,6 +527,9 @@ overlaps its existing bootstrap scope.
 - [ ] Document that unauthenticated Hugging Face Hub warnings are expected:
     - Environment setup does not assume that the user will provide an API token.
     - Users may configure a token manually after considering the security implications of storing credentials on a cloud VM.
+    - Include the optional `hf-cli` skill hint when it accompanies the same
+      unauthenticated download path; it does not establish a missing bootstrap
+      dependency.
 
 ### fastfetch
 

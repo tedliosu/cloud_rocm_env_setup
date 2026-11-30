@@ -153,6 +153,14 @@ or in environment receipts. Do not enable `--trace` while handling a real
 account. Every provider-resource command below includes both the named context
 and the AMD endpoint explicitly. Omitting the endpoint queries the ordinary
 DigitalOcean API and can expose a different size catalog and price.
+Protect the local `doctl` credential state as account authentication material;
+do not copy it into shell history, general-purpose sync folders, or backups
+whose access policy is broader than the intended account owner. An ordinary
+narrowly scoped provisioning token may be retained for deliberate reuse when
+it is stored securely. A token created only for one temporary lifecycle should
+instead be revoked provider-side and have its local context removed after the
+resource is destroyed. This guide does not require routine token churn merely
+to recreate an equivalently scoped, securely stored token.
 The three shell variables above contain no token, but they must be redefined
 when continuing the workflow from a new local shell.
 
@@ -542,7 +550,27 @@ Verify that the exact ID is gone:
   --format ID,Name,Status
 ```
 
-The expected result is an API `404`. An optional portal refresh can provide a
-second observation, but the guide does not promise a propagation interval.
+The destruction condition is an API `404`, but the control plane may not expose
+it immediately. On 2026-11-17, the first lookup after a successful delete
+request still reported the exact Droplet as active before a later lookup
+returned `404`. If the exact immutable ID is still present, wait briefly and
+repeat the lookup for a bounded period. Do not resend deletion against a
+different resource or treat the first stale response as proof that deletion
+failed. If the exact ID remains after the bounded check, preserve the command
+output and investigate the provider action state before taking another
+destructive action. An optional portal refresh can provide a second
+observation, but the guide does not promise a propagation interval.
 Deleting the Droplet does not delete a separately managed cloud firewall or
 account SSH key.
+
+If `devcloud_context` was intentionally temporary, revoke its token through the
+AMD DevCloud account portal after teardown and then remove the local stored
+context:
+
+```bash
+"${doctl_bin}" auth remove --context "${devcloud_context}"
+```
+
+Provider-side revocation ends the token's authority; removing the context only
+clears the local stored credential. Retain a reusable context only when that is
+a deliberate choice and its token remains appropriately scoped and protected.

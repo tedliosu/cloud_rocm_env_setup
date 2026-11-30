@@ -113,8 +113,10 @@ architecture or a large generated patch.
 ## Reusable Review Brief
 
 The following brief may be given to a human reviewer or an independent
-AI-assisted review tool, including a Gemini-powered tool such as Antigravity.
-Replace the placeholders and narrow the assigned lens when possible.
+AI-assisted review tool. Replace the placeholders and narrow the assigned lens
+when possible. Verify that an AI-assisted tool can access the complete required
+repository instructions; automatic instruction-file discovery alone does not
+establish complete loading or reliable adherence.
 
 ```text
 Perform a read-only, bounded review of cloud_rocm_env_setup.
