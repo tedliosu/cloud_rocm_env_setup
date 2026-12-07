@@ -410,6 +410,12 @@ evidence of readiness.
 Preserve these boundaries:
 
 - AMD DevCloud instance provisioning remains manual.
+- Keep the Ubuntu `doctl` control-client path canonical until another client
+  path is actually exercised. A supplementary AMD DevCloud Windows path may
+  use native PowerShell, Windows OpenSSH, and PowerShell-native JSON handling;
+  do not require WSL merely to control a Linux Droplet. Treat that path as
+  DevCloud-specific and do not imply analogous Azure or Hot Aisle behavior
+  without separate evidence.
 - Use narrowly scoped named API contexts. An ordinary provisioning token may
   remain available when the user deliberately stores and protects it for
   reuse; recommend provider-side revocation and local context removal for
@@ -471,6 +477,14 @@ Preserve these boundaries:
   MI300X Virtual Function with native architecture `gfx942`. Confirm that
   identity after driver installation rather than assuming that the provider
   image has remained unchanged.
+- Do not currently format, mount, or otherwise automate the provider-advertised
+  5 TB NVMe scratch disk. The approximately 700 GB boot filesystem is not known
+  to be insufficient for the repository's bounded ComfyUI and manual Ollama
+  paths. Ollama can select another model directory with `OLLAMA_MODELS`, but
+  that configurability does not make scratch storage persistent. Reconsider a
+  strictly opt-in scratch workflow only after a concrete accepted workload
+  needs it and the live device identity, empty-state recognition, mount policy,
+  and loss behavior across reboot, rebuild, and deletion are established.
 - Initialize the shared conservative UFW TCP/22 baseline immediately after the
   ordinary-user preflight and before the general system upgrade when the live
   image is recognized as FRESH. Keep classification outside milestone-wrapped
@@ -483,6 +497,16 @@ Preserve these boundaries:
   is complete only after a later invocation observes a different Linux boot
   ID; successful return from a reboot command or an SSH disconnect is not
   proof that a new kernel instance started.
+- Keep the complete common minimum baseline as the default DevCloud setup.
+  A future explicitly experimental `--experimental-minimal-rocm` mode may stop
+  only after the repository bootstrap, exact AMDGPU DKMS and APT-resolved
+  firmware, versioned AMD SMI and its required ROCm core, driver reboot, and
+  complete post-driver verification have succeeded. Its claim is limited to
+  driver, device, and AMD SMI readiness for separately supplied compatible
+  software; it is not a HIP workload-validation result, an Ollama validation
+  result, or a substitute for the default baseline. Do not add a ROCm
+  userland-only mode: every repository-managed ROCm userland path requires its
+  corresponding validated driver foundation.
 - Do not call the Azure-oriented
   `ensure_groups_maybe_require_relogin_dont_wrap` from the DevCloud root
   bootstrap. It discovers a user through `logname` and owns an Azure login
@@ -765,6 +789,24 @@ Reducing the thread count provided relatively little ReLU benefit, while
 sigmoid-heavy networks slowed substantially with fewer threads, so the
 all-thread default and TBB were intentionally retained. Do not claim a TBB
 advantage over workqueue; that comparison was not performed.
+
+A future optional MLP-specific environment may provide an
+Intel-oneMKL-backed NumPy alongside source-built CuPy on separately accepted
+Hot Aisle and AMD DevCloud MI300X generations whose live CPU probe identifies
+the expected Intel Xeon host. Hot Aisle currently publishes Intel Xeon options
+for its MI300X systems, but that is a dated provider observation rather than a
+permanent VM promise. Keep the environment separate from both the common
+baseline and packaged AMD RAPIDS environment, preserve explicit provider
+orchestration, constrain the Intel package source and selected CuPy tag or
+commit exactly, and validate functional NumPy and CuPy execution without
+importing the private benchmark. Building CuPy from source gives the project
+control over the selected upstream release instead of depending on the
+`amd-cupy` publication cadence; it does not authorize a moving-latest install.
+A repository-owned compatible wheel cache may avoid repeating the same
+expensive build, but its key and acceptance checks must cover the source
+revision and relevant Python, ROCm, architecture, build, and platform
+generation. Do not turn that cache into a general wheelhouse or
+cross-generation compatibility promise.
 
 For the source-build paths, retain the underlying CuPy build exit status, keep
 a full explicit log, provide useful bounded failure context, and avoid hiding

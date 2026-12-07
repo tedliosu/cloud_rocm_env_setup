@@ -191,7 +191,9 @@ overlaps its existing bootstrap scope.
     - (optional) gather-GEMM via Triton with scrambled row maps
 
 ## Private ONLY
-- MLP in CuPy from first principles trained with vanilla mini-batch SGD and MSE loss, with training, validation, and testing on MNIST_784 dataset provided by Scikit-Learn OpenML
+- MLP with separate NumPy and CuPy implementations from first principles,
+  trained with vanilla mini-batch SGD and MSE loss, with training, validation,
+  and testing on the MNIST_784 dataset provided by Scikit-Learn OpenML
 - Comparison of classification performance and loss curves of various custom Voice Activity Detection models implemented in PyTorch
 - CUDA/HIP custom co-rank based iterative mergesort from first principles
 
@@ -200,7 +202,20 @@ overlaps its existing bootstrap scope.
     - Ollama installation and model pulls are manual because, as of mid-2026, models pulled from the default Ollama registry cannot be pinned to exact immutable versions.
     - There has also been documented partial coupling between Ollama runtime versions and model versions hosted on the default registry.
     - On ROCm systems, fragile driver/runtime/hardware/etc. combinations may also cause GPU hangs or other inference-time failures.  Therefore, this repository also does not treat Ollama inference as an automated bootstrap validation step.
-2. High-capacity solid state storage (100GB+) recommended for Flux-class and LLM model weights when configuring cloud environment(s).
+2. High-capacity solid state storage (100GB+) is recommended for Flux-class
+   and LLM model weights when configuring cloud environments.
+    - The roughly 700 GB DevCloud boot filesystem is not currently known to be
+      insufficient for the repository's bounded ComfyUI and manual Ollama
+      paths. Actual model selections and retained checkpoints, adapters,
+      outputs, quantizations, and caches determine the requirement.
+    - [AMD currently advertises](https://www.amd.com/en/developer/resources/cloud-access/amd-developer-cloud.html)
+      a separate 5 TB NVMe scratch disk for the single-GPU MI300X plan. This
+      repository does not format or mount it and does not present it as
+      persistent model storage. Ollama supports
+      [choosing a model directory with `OLLAMA_MODELS`](https://github.com/ollama/ollama/blob/main/docs/faq.mdx#where-are-models-stored),
+      but that does not change the provider storage lifecycle. Reconsider an
+      opt-in scratch workflow only after a concrete accepted workload needs it
+      and the live device and data-loss boundaries have been validated.
 3. Version-stamped CuPy custom-kernel acceptance evidence:
     - On 2026-09-05, the tiny semantic and million-attempt scale `atomicCAS`/template cases passed for `int32`, `int64`, and high-range `uint64` on a Hot Aisle MI300X VF with ROCm 7.2.4, source-built CuPy 14.1.1, and NumPy 2.5.2.
     - On 2026-09-09, the same cases passed on an Azure Radeon Pro V710 MxGPU with ROCm 7.2.0, source-built CuPy 14.1.1, and NumPy 2.5.3. The direct Numba 0.67.0 smoke also confirmed that Numba selected the intended TBB threading layer.
@@ -428,6 +443,63 @@ overlaps its existing bootstrap scope.
     - Minimal setup and validation on Azure Pro V710.
     - Full setup and validation on Azure Pro V710.
     - Present these as rough observations rather than guarantees.
+
+### Deferred Experimental DevCloud Extensions
+
+- [ ] Add an explicit `--experimental-minimal-rocm` DevCloud setup mode without
+  changing the complete common minimum baseline default:
+    - Stop only after the exact repository bootstrap, AMDGPU DKMS and
+      APT-resolved firmware, versioned AMD SMI and required ROCm core, driver
+      reboot, and complete post-driver verifier have succeeded.
+    - Reuse the conservatively recognized driver-installed state rather than
+      creating an unrelated partial-stack recipe.
+    - Describe the result only as driver, device, and AMD SMI readiness for
+      separately supplied compatible software. It does not provide the full
+      ROCm userland, run the repository's HIP workload smoke, or establish that
+      Ollama works.
+    - Keep Ollama installation, model acquisition, inference validation, and
+      AMD SMI-assisted VRAM investigation manual. Do not add a userland-only
+      setup mode.
+- [ ] Add a supplementary native-Windows control-client path to the AMD
+  DevCloud provisioning guide after exercising it on an identified Windows
+  and PowerShell generation:
+    - Use native PowerShell, Windows OpenSSH, and PowerShell-native JSON
+      handling; do not require WSL or `jq` merely to provision and access the
+      Linux guest.
+    - Preserve the same token, API-endpoint, SSH-key, firewall, manual
+      lifecycle, and credential-handling boundaries as the canonical Ubuntu
+      path.
+    - Keep the instructions DevCloud-specific. Do not claim equivalent Azure
+      or Hot Aisle workflows without separate setup and acceptance evidence.
+
+### Optional MLP Environment
+
+- [ ] Investigate a separate optional MLP-specific environment on Hot Aisle
+  and AMD DevCloud MI300X generations that independently identify an Intel
+  Xeon host at setup time:
+    - [Hot Aisle currently publishes](https://hotaisle.xyz/compute) Intel Xeon
+      Platinum 8470 and 8462Y+ options for its MI300X systems. Treat this as a
+      current provider observation, probe the actual VM CPU, and accept the
+      environment separately on each provider generation instead of turning
+      that hardware description into a permanent promise.
+    - Select an exact reviewed Intel package source and version for
+      oneMKL-backed NumPy, and build an exact reviewed stable CuPy tag or commit
+      from its canonical source. Source building provides control over the
+      selected CuPy release without depending on the `amd-cupy` release cadence;
+      it must not chase a moving latest release.
+    - Include only the other direct packages required by the existing private
+      NumPy/CuPy MLP, keep the full benchmark and its evidence in the private
+      project, and add only bounded functional environment smokes here.
+    - Design a repository-owned, generation-keyed compatible CuPy wheel cache
+      so repeated setup need not redownload and rebuild the same source. Cover
+      the selected source, Python ABI, ROCm, GPU architecture, build inputs,
+      and platform in its acceptance contract without creating a generic
+      wheelhouse or cross-generation promise.
+    - Keep this environment optional and separate from the common baseline and
+      packaged AMD RAPIDS environment. Preserve explicit Hot Aisle and
+      DevCloud orchestration while sharing only suitable primitives, and do not
+      generalize oneMKL installation to workloads that have no demonstrated
+      need for it.
 
 ## Known Compatibility Notes
 
