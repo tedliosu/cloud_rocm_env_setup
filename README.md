@@ -301,9 +301,39 @@ overlaps its existing bootstrap scope.
       classified the kernel issue as Critical and identified
       `6.8.0-149.149` as the fixed Ubuntu 24.04 GA `linux` package version.
       The accepted `6.8.0-147-generic` result remains historical compatibility
-      evidence but is below that advisory-specific security floor. A later
-      acceptance must use a fixed kernel and separately prove that the selected
-      AMDGPU generation still builds, loads, and passes the required workloads.
+      evidence but is below that advisory-specific security floor. This made a
+      later fixed-kernel acceptance necessary to prove separately that the
+      selected AMDGPU generation still built, loaded, and passed the required
+      workloads.
+    - On 2026-12-09, a fresh Ubuntu 24.04.5 Bare OS instance began with
+      `linux-image-6.8.0-149-generic` package `6.8.0-149.149`, the exact recorded
+      floor. The root handoff ran at reviewed commit `8ed7e1b`; before any
+      ordinary-user setup mutation, the checkout moved to corrective commit
+      `ab4335f`, whose root-bootstrap implementation was unchanged. The
+      conditional updater therefore retained plain-upgrade behavior: 86
+      existing packages upgraded, zero new packages were installed, and the
+      four newer kernel metapackages remained held back instead of advancing
+      the already-secure ABI.
+    - After the acknowledged system reboot, the floor check passed and AMDGPU
+      31.60 DKMS built and installed successfully for `6.8.0-149-generic`.
+      After the driver reboot, verification reported installed module
+      `7.1.9-2407772.24.04`, one AMD Instinct MI300X VF with native `gfx942`,
+      and AMD SMI driver `7.1.9.31600000`. The complete ROCm 7.2.3 baseline
+      and packaged environment then installed successfully.
+    - A completed-state setup rerun skipped the completed upgrade, reboot,
+      repository, driver, userland, and environment stages while repeating the
+      floor, driver, device, and path checks successfully. The strict validator
+      passed the complete baseline and packaged AMD RAPIDS gate with
+      `amd-cupy` 13.5.1 and `amd-hipcim` 25.10.0; `pip check` reported no broken
+      requirements. The separate acceptance probe reconfirmed ROCm 7.2.3,
+      HIP `7.2.53211-c2d9476115`, PyTorch 2.11.0 with ROCm 7.2, and NumPy 2.5.4.
+    - Root-handoff and tmux-backed acceptance transcripts were retained outside
+      the repository and their SHA-256 values matched after retrieval. A
+      bounded credential-pattern review found no obvious retained token or
+      private-key material. The exact Droplet was deleted manually and the
+      immediate follow-up lookup returned `404`. This closes the
+      advisory-specific fixed-kernel acceptance without promising compatibility
+      with later GA ABIs or promoting DevCloud to first-class support.
 
 # TODOs
 
@@ -311,37 +341,6 @@ overlaps its existing bootstrap scope.
 
 ### Ubuntu GA Kernel Security and AMDGPU Compatibility
 
-- [ ] Establish the smallest advisory-specific security floor for the affected
-  experimental DevCloud generation:
-    - Treat Ubuntu 24.04 GA `linux` `6.8.0-149.149` as the minimum fixed package
-      version for CVE-2026-98432; do not generalize this into a permanently
-      moving latest-kernel requirement.
-    - Plain `apt-get upgrade` can keep a required transition back because a new
-      kernel image requires newly installed dependency packages. DevCloud now
-      inspects the installed running-kernel package before the upgrade and opts
-      into the shared updater's documented
-      [`--with-new-pkgs`](https://manpages.ubuntu.com/manpages/noble/man8/apt-get.8.html)
-      behavior only when that package is below the recorded floor. A kernel
-      already meeting the floor retains plain-upgrade behavior instead of
-      advancing to a newer ABI merely because one is available. When a
-      transition is required and the exact floor has left Ubuntu's active
-      repositories, APT may select a later available GA ABI; later verification
-      and AMDGPU installation still fail closed on incompatible state. Hot
-      Aisle and Azure retain the conservative plain-upgrade default because
-      this DevCloud GA-kernel receipt does not establish their kernel or image
-      policy. Both modes stop if either metadata refresh or upgrade fails.
-    - DevCloud setup now requires the running `linux-image-6.8.0-*-generic`
-      package to meet that exact floor after the system-upgrade reboot and
-      repeats the check during post-driver verification. Local tests cover the
-      fixed version, a later GA version, the older accepted kernel, another
-      kernel stream, malformed package state, plan-only behavior, and failure
-      propagation.
-    - Remaining provider acceptance must verify the selected AMDGPU driver
-      through actual DKMS build, both reboot boundaries, device and architecture
-      checks, and representative workloads on the fixed kernel. AMD's
-      driver/user-space compatibility matrix does not establish arbitrary
-      later-kernel compatibility. Consolidate those questions into one paid
-      DevCloud round.
 - [ ] Evaluate one bounded, low-noise scheduled monitor for Critical Ubuntu
   24.04 GA `linux` advisories and relevant AMD support-document drift:
     - Prefer Canonical's recommended machine-readable
@@ -351,6 +350,19 @@ overlaps its existing bootstrap scope.
     - Report a new affected advisory, fixed-version change, or reviewed AMD
       support-identity change without automatically updating an accepted
       kernel, driver, hash, or compatibility decision.
+    - Prototype a build-only GitHub Actions sentinel that resolves the current
+      Noble GA `linux` headers and attempts the exact selected AMDGPU DKMS build
+      without loading a module. Gate it on the existing repository-bootstrap
+      origin, redirect, digest, and metadata check plus the exact signed AMDGPU
+      APT source and package selection; a provenance failure must skip the
+      build rather than weakening or bypassing the trust boundary.
+    - Run only reviewed default-branch code through manual dispatch or a bounded
+      schedule with read-only repository permissions. Do not execute unreviewed
+      pull-request code as a privileged kernel-package build input.
+    - Treat a successful header build as an early kernel-API compatibility
+      signal, not proof that the module loads, `/dev/kfd` works, an MI300X VF
+      initializes, or ROCm workloads pass. New ABI drift still requires manual
+      review and provider acceptance before changing a validated generation.
     - Keep the allowlist narrow and aggregate non-actionable observations so
       this does not become a host scanner or routine alert stream.
 

@@ -497,6 +497,15 @@ Preserve these boundaries:
   is complete only after a later invocation observes a different Linux boot
   ID; successful return from a reboot command or an SSH disconnect is not
   proof that a new kernel instance started.
+- For the accepted DevCloud Noble GA generation, inspect the installed package
+  for the running kernel before the existing-package upgrade. Retain plain
+  `apt-get upgrade` when it already meets the advisory-specific fixed floor;
+  permit new dependency packages only when it is below that floor. Reject
+  another kernel stream, malformed package state, an invalid comparison, or a
+  post-reboot kernel still below the floor. A required transition may select a
+  later GA ABI when Ubuntu no longer publishes the exact floor, but that does
+  not pre-approve its AMDGPU or workload compatibility and does not change Hot
+  Aisle or Azure update policy.
 - Keep the complete common minimum baseline as the default DevCloud setup.
   A future explicitly experimental `--experimental-minimal-rocm` mode may stop
   only after the repository bootstrap, exact AMDGPU DKMS and APT-resolved
