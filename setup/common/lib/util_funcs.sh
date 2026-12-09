@@ -469,13 +469,28 @@ ppa_disable_dont_wrap() {
 
 }
 
-# Upgrade currently installed system packages without promising that
-#     kernel-related packages remain unchanged.
-# Usage: no arguments required
+# Upgrade installed system packages conservatively, optionally permitting new
+#     dependency packages without permitting APT to remove installed packages.
+# Usage: apt_get_sys_update [--allow-new-dependencies]
+# Returns: 0 after metadata refresh and upgrade; nonzero on either APT failure
 apt_get_sys_update() {
-    sudo --set-home apt-get update
-    sudo --set-home env DEBIAN_FRONTEND="noninteractive" \
-        NEEDRESTART_MODE="a" apt-get upgrade --assume-yes
+    local -a _upgrade_arguments=(upgrade --assume-yes)
+
+    if [ "$#" -gt 1 ]; then
+        echo "ERROR: system update accepts at most one option!" >&2
+        return 1
+    fi
+    if [ "$#" -eq 1 ]; then
+        if [ "$1" != "--allow-new-dependencies" ]; then
+            echo "ERROR: unknown system-update option '$1'!" >&2
+            return 1
+        fi
+        _upgrade_arguments=(upgrade --with-new-pkgs --assume-yes)
+    fi
+
+    sudo --set-home apt-get update &&
+        sudo --set-home env DEBIAN_FRONTEND="noninteractive" \
+            NEEDRESTART_MODE="a" apt-get "${_upgrade_arguments[@]}"
 }
 
 # Install tmux for persistent remote setup sessions after the one-time reboot

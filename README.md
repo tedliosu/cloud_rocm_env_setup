@@ -316,15 +316,27 @@ overlaps its existing bootstrap scope.
     - Treat Ubuntu 24.04 GA `linux` `6.8.0-149.149` as the minimum fixed package
       version for CVE-2026-98432; do not generalize this into a permanently
       moving latest-kernel requirement.
-    - Determine why the current `apt-get upgrade` path may keep a required
-      kernel transition back, then fail closed before validation claims success
-      if the running kernel remains below a verified applicable floor.
-    - Verify the selected AMDGPU driver through DKMS build, reboot, device and
-      architecture checks, and representative workloads on the fixed kernel.
-      AMD's driver/user-space compatibility matrix does not establish arbitrary
-      later-kernel compatibility.
-    - Complete local logic and mocked failure-path checks before scheduling one
-      consolidated paid DevCloud acceptance round.
+    - Plain `apt-get upgrade` kept the transition back because a new kernel
+      image requires newly installed dependency packages. DevCloud now
+      explicitly opts into the shared updater's documented
+      [`--with-new-pkgs`](https://manpages.ubuntu.com/manpages/noble/man8/apt-get.8.html)
+      behavior, which permits those additions without permitting package
+      removals. Hot Aisle and Azure retain the conservative plain-upgrade
+      default because this DevCloud GA-kernel receipt does not establish their
+      kernel or image policy. Both modes stop if either metadata refresh or
+      upgrade fails.
+    - DevCloud setup now requires the running `linux-image-6.8.0-*-generic`
+      package to meet that exact floor after the system-upgrade reboot and
+      repeats the check during post-driver verification. Local tests cover the
+      fixed version, a later GA version, the older accepted kernel, another
+      kernel stream, malformed package state, plan-only behavior, and failure
+      propagation.
+    - Remaining provider acceptance must verify the selected AMDGPU driver
+      through actual DKMS build, both reboot boundaries, device and architecture
+      checks, and representative workloads on the fixed kernel. AMD's
+      driver/user-space compatibility matrix does not establish arbitrary
+      later-kernel compatibility. Consolidate those questions into one paid
+      DevCloud round.
 - [ ] Evaluate one bounded, low-noise scheduled monitor for Critical Ubuntu
   24.04 GA `linux` advisories and relevant AMD support-document drift:
     - Prefer Canonical's recommended machine-readable

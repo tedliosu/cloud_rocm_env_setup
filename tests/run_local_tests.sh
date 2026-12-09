@@ -13,6 +13,7 @@ readonly -a LOCAL_TESTS=(
     setup/amd_devcloud/tests/driver_install_test.sh
     setup/amd_devcloud/tests/env_setup_plan_test.sh
     setup/amd_devcloud/tests/handoff_preflight_test.sh
+    setup/amd_devcloud/tests/kernel_security_floor_test.sh
     setup/amd_devcloud/tests/packaged_rapids_setup_test.sh
     setup/amd_devcloud/tests/post_driver_verification_test.sh
     setup/amd_devcloud/tests/repository_bootstrap_test.sh
@@ -30,6 +31,7 @@ readonly -a LOCAL_TESTS=(
     setup/common/tests/setup_cli_test.sh
     setup/common/tests/source_variable_scope_test.sh
     setup/common/tests/stage_failure_test.sh
+    setup/common/tests/system_update_test.sh
     setup/common/tests/ufw_classifier_test.sh
     setup/common/tests/ufw_defaults_selector_test.sh
     validate/tests/plain_filename_test.sh

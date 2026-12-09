@@ -34,8 +34,8 @@ sudo -H bash setup/amd_devcloud/tests/root_bootstrap_cli_test.sh
 | Layer | What it protects | What it does not prove |
 | --- | --- | --- |
 | ShellCheck | Common shell mistakes and source-file analysis | Runtime behavior or correct project policy |
-| Local parser and filesystem tests | OS, package, AMD SMI, UFW, marker, symlink, profile, and path handling | Actual provider state or privileged package mutation |
-| Mocked setup orchestration | Command arguments and ordering, exact package policy, resumability, scoped environment, and failure propagation | That APT, DKMS, reboot, or a GPU driver succeeds on a live image |
+| Local parser and filesystem tests | OS, package, kernel-floor, AMD SMI, UFW, marker, symlink, profile, and path handling | Actual provider state or privileged package mutation |
+| Mocked setup orchestration | Command arguments and ordering, APT upgrade policy, exact package policy, resumability, scoped environment, and failure propagation | That APT, DKMS, reboot, or a GPU driver succeeds on a live image |
 | Root-only local checks | Selected privileged account and sudoers failure behavior | ROCm or GPU readiness |
 | Validation-gate tests | Optional/required presence, complete gate scheduling, scoped ROCm variables, and child-failure propagation | Correctness of the mocked workload itself |
 | Security-policy tests | Exact source, redirect, digest, and metadata rejection under modeled conditions | External authenticity, upstream compromise resistance, or overall system security |

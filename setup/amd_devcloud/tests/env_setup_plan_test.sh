@@ -54,6 +54,7 @@ for _expected_line in \
     "would run stage apt_get_sys_update" \
     "would run stage ensure_tmux" \
     "Would record reboot phase amd_devcloud_system_upgrade_reboot" \
+    "Would require the running Ubuntu Noble GA kernel" \
     "would run stage install_amd_devcloud_repository_bootstrap" \
     "would run stage install_amd_devcloud_driver" \
     "Would record reboot phase amd_devcloud_driver_reboot" \

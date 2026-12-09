@@ -10,7 +10,7 @@ readonly SCRIPT_DIR
 # shellcheck source=../lib/amd_devcloud_funcs.sh
 . "${SCRIPT_DIR}/../lib/amd_devcloud_funcs.sh"
 
-TEST_KERNEL_RELEASE="6.8.0-147-generic"
+TEST_KERNEL_RELEASE="6.8.0-149-generic"
 TEST_MACHINE_ARCH="${AMD_DEVCLOUD_EXPECTED_DKMS_ARCH}"
 TEST_PCI_OUTPUT=$'0000:83:00.0 1200: 1002:74b5\n'
 TEST_DKMS_OUTPUT=""
@@ -22,6 +22,7 @@ TEST_AMD_SMI_STATUS=0
 TEST_AMD_SMI_EXECUTABLE=1
 TEST_AMDGPU_LOADED=1
 TEST_KFD_PRESENT=1
+TEST_KERNEL_FLOOR_STATUS=0
 
 lspci() {
     [ "$*" = "-Dn -d ${AMD_DEVCLOUD_EXPECTED_BARE_PCI_DEVICE_ID}" ] ||
@@ -69,8 +70,12 @@ _amd_devcloud_run_amd_smi_static() {
     printf '%s\n' "${TEST_AMD_SMI_JSON}"
 }
 
+verify_amd_devcloud_kernel_security_floor_dont_wrap() {
+    [ "${TEST_KERNEL_FLOOR_STATUS}" -eq 0 ]
+}
+
 reset_observations() {
-    TEST_KERNEL_RELEASE="6.8.0-147-generic"
+    TEST_KERNEL_RELEASE="6.8.0-149-generic"
     TEST_MACHINE_ARCH="${AMD_DEVCLOUD_EXPECTED_DKMS_ARCH}"
     TEST_PCI_OUTPUT=$'0000:83:00.0 1200: 1002:74b5\n'
     TEST_DKMS_OUTPUT="amdgpu/${AMD_DEVCLOUD_AMDGPU_DKMS_MODULE_VERSION}, ${TEST_KERNEL_RELEASE}, ${TEST_MACHINE_ARCH}: installed"
@@ -82,6 +87,7 @@ reset_observations() {
     TEST_AMD_SMI_EXECUTABLE=1
     TEST_AMDGPU_LOADED=1
     TEST_KFD_PRESENT=1
+    TEST_KERNEL_FLOOR_STATUS=0
     unset SHOW_PLAN_ONLY
 }
 
@@ -110,6 +116,10 @@ expect_rejection() {
 
 reset_observations
 expect_acceptance
+
+reset_observations
+TEST_KERNEL_FLOOR_STATUS=29
+expect_rejection
 
 reset_observations
 TEST_AMDGPU_LOADED=0

@@ -498,6 +498,83 @@ install_amd_devcloud_repository_bootstrap() (
     echo "Pinned ROCm repository bootstrap and AMDGPU driver source installed and verified."
 )
 
+# Require the running DevCloud kernel to be the reviewed Ubuntu Noble GA stream
+#     at or above the advisory-specific fixed package version.
+# Usage: no arguments required
+# Returns: 0 for plan-only or an installed running-kernel image meeting the
+#          floor; 1 on failed observation, another kernel stream, or an older
+#          package version
+# shellcheck disable=SC2120 # Argument rejection is part of the helper contract.
+verify_amd_devcloud_kernel_security_floor_dont_wrap() {
+    local _required_command
+    local _kernel_release
+    local _kernel_image_package
+    local _kernel_package_state
+    local _kernel_package_status
+    local _kernel_package_version
+
+    if [ "$#" -ne 0 ]; then
+        echo "ERROR: DevCloud kernel security-floor verification expects no arguments!" >&2
+        return 1
+    fi
+    if [ "${SHOW_PLAN_ONLY:-0}" -eq 1 ]; then
+        echo "[PLAN ONLY] Would require the running Ubuntu Noble GA kernel"
+        echo "[PLAN ONLY]     package to be at least ${AMD_DEVCLOUD_MINIMUM_FIXED_KERNEL_PACKAGE_VERSION}"
+        echo "[PLAN ONLY]     for ${AMD_DEVCLOUD_KERNEL_SECURITY_FLOOR_CVE}."
+        return 0
+    fi
+
+    for _required_command in dpkg dpkg-query uname; do
+        if ! command -v "${_required_command}" >/dev/null 2>&1; then
+            echo "ERROR: kernel security-floor verification requires '${_required_command}'!" >&2
+            return 1
+        fi
+    done
+    if ! _kernel_release="$(uname --kernel-release)" ||
+        [ -z "${_kernel_release}" ]; then
+        echo "ERROR: unable to determine the running kernel release!" >&2
+        return 1
+    fi
+    case ${_kernel_release} in
+        "${AMD_DEVCLOUD_EXPECTED_GA_KERNEL_RELEASE_PREFIX}"*"${AMD_DEVCLOUD_EXPECTED_GA_KERNEL_RELEASE_SUFFIX}")
+            ;;
+        *)
+            echo "ERROR: running DevCloud kernel is outside the reviewed" >&2
+            echo "    Ubuntu Noble GA 6.8.0 generic stream: ${_kernel_release}" >&2
+            return 1
+            ;;
+    esac
+
+    _kernel_image_package="linux-image-${_kernel_release}"
+    if ! _kernel_package_state="$(dpkg-query --show \
+        --showformat='${db:Status-Status}\t${Version}\n' \
+        "${_kernel_image_package}")" ||
+        [ "${_kernel_package_state}" = "${_kernel_package_state#*$'\t'}" ]; then
+        echo "ERROR: unable to inspect the running kernel image package:" >&2
+        echo "    ${_kernel_image_package}" >&2
+        return 1
+    fi
+    _kernel_package_status="${_kernel_package_state%%$'\t'*}"
+    _kernel_package_version="${_kernel_package_state#*$'\t'}"
+    if [ "${_kernel_package_status}" != "installed" ] ||
+        [ -z "${_kernel_package_version}" ]; then
+        echo "ERROR: running kernel image package state is unexpected:" >&2
+        echo "    ${_kernel_image_package}: ${_kernel_package_state}" >&2
+        return 1
+    fi
+    if ! dpkg --compare-versions "${_kernel_package_version}" ge \
+        "${AMD_DEVCLOUD_MINIMUM_FIXED_KERNEL_PACKAGE_VERSION}"; then
+        echo "ERROR: running kernel image package is below the fixed" >&2
+        echo "    ${AMD_DEVCLOUD_KERNEL_SECURITY_FLOOR_CVE} floor:" >&2
+        echo "    ${_kernel_image_package}: ${_kernel_package_version}" >&2
+        echo "    required: ${AMD_DEVCLOUD_MINIMUM_FIXED_KERNEL_PACKAGE_VERSION} or newer" >&2
+        return 1
+    fi
+
+    echo "AMD DevCloud kernel security floor passed."
+    echo "Running kernel image: ${_kernel_image_package} (${_kernel_package_version})"
+}
+
 # Install and confirm the pinned AMDGPU DKMS and versioned AMD SMI packages,
 #     including the packages required to build for the running Ubuntu kernel.
 # Usage: no arguments required
@@ -873,6 +950,13 @@ verify_amd_devcloud_post_driver_state_dont_wrap() {
         echo "[PLAN ONLY]     native ${AMD_DEVCLOUD_EXPECTED_GPU_ARCH} architecture, and AMD SMI"
         echo "[PLAN ONLY]     driver version ${AMD_DEVCLOUD_EXPECTED_AMD_SMI_DRIVER_VERSION}."
         return 0
+    fi
+
+    # Repeat the security-floor check after the driver reboot so later
+    #     acceptance cannot succeed on a different or older running kernel.
+    # shellcheck disable=SC2119 # The verifier deliberately accepts no arguments.
+    if ! verify_amd_devcloud_kernel_security_floor_dont_wrap; then
+        return 1
     fi
 
     for _required_command in dkms jq lspci uname; do
