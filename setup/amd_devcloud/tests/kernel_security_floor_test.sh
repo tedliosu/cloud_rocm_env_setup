@@ -69,23 +69,59 @@ expect_kernel_rejection() {
     fi
 }
 
+# Usage: expect_upgrade_option <expected_option>
+# Inputs: Expected selector stdout and current kernel fixture globals; no stdin.
+# Outputs: Suppresses expected selector output; emits a diagnostic on mismatch.
+# Returns: 0 on the expected selection; exits the test on mismatch.
+expect_upgrade_option() {
+    local _expected_option="$1"
+    local _actual_option
+
+    if ! _actual_option="$(
+        select_amd_devcloud_system_upgrade_option_dont_wrap
+    )"; then
+        echo "FAILED: expected system-upgrade option selection!" >&2
+        exit 1
+    fi
+    if [ "${_actual_option}" != "${_expected_option}" ]; then
+        echo "FAILED: unexpected system-upgrade option '${_actual_option}'!" >&2
+        exit 1
+    fi
+}
+
+# Usage: expect_upgrade_selection_rejection
+# Inputs: Current kernel fixture globals; no arguments or stdin.
+# Outputs: Suppresses expected selector output; emits a diagnostic on mismatch.
+# Returns: 0 on expected rejection; exits the test on unexpected acceptance.
+expect_upgrade_selection_rejection() {
+    if select_amd_devcloud_system_upgrade_option_dont_wrap \
+        >/dev/null 2>&1; then
+        echo "FAILED: expected system-upgrade selection rejection!" >&2
+        exit 1
+    fi
+}
+
 reset_kernel_fixture
 expect_kernel_acceptance
+expect_upgrade_option ""
 
 reset_kernel_fixture
 TEST_KERNEL_RELEASE="6.8.0-150-generic"
 TEST_KERNEL_PACKAGE_VERSION="6.8.0-150.150"
 expect_kernel_acceptance
+expect_upgrade_option ""
 
 reset_kernel_fixture
 TEST_KERNEL_RELEASE="6.8.0-147-generic"
 TEST_KERNEL_PACKAGE_VERSION="6.8.0-147.147"
 expect_kernel_rejection
+expect_upgrade_option "${AMD_DEVCLOUD_SYSTEM_UPGRADE_OPTION}"
 
 reset_kernel_fixture
 TEST_KERNEL_RELEASE="6.11.0-101-generic"
 TEST_KERNEL_PACKAGE_VERSION="6.11.0-101.101"
 expect_kernel_rejection
+expect_upgrade_selection_rejection
 
 reset_kernel_fixture
 TEST_KERNEL_RELEASE="6.8.0-149-virtual"
@@ -94,10 +130,17 @@ expect_kernel_rejection
 reset_kernel_fixture
 TEST_KERNEL_PACKAGE_STATUS="config-files"
 expect_kernel_rejection
+expect_upgrade_selection_rejection
 
 reset_kernel_fixture
 TEST_KERNEL_PACKAGE_VERSION=""
 expect_kernel_rejection
+expect_upgrade_selection_rejection
+
+reset_kernel_fixture
+TEST_KERNEL_PACKAGE_VERSION=":"
+expect_kernel_rejection
+expect_upgrade_selection_rejection
 
 reset_kernel_fixture
 TEST_UNAME_STATUS=25
@@ -121,6 +164,11 @@ fi
 if verify_amd_devcloud_kernel_security_floor_dont_wrap unexpected \
     >/dev/null 2>&1; then
     echo "FAILED: kernel security-floor verifier accepted an argument!" >&2
+    exit 1
+fi
+if select_amd_devcloud_system_upgrade_option_dont_wrap unexpected \
+    >/dev/null 2>&1; then
+    echo "FAILED: system-upgrade selector accepted an argument!" >&2
     exit 1
 fi
 

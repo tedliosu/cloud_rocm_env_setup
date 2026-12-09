@@ -82,8 +82,25 @@ if [ "${SHOW_PLAN_ONLY:-0}" -ne 1 ]; then
     mkdir --parents "${MILESTONES_DIR}"
 fi
 check_n_apply_ufw_base_or_warn_dont_wrap
+declare -a AMD_DEVCLOUD_SYSTEM_UPGRADE_ARGUMENTS=()
+if [ "${SHOW_PLAN_ONLY:-0}" -eq 1 ]; then
+    echo "[PLAN ONLY] Would permit new APT dependency packages only if"
+    echo "[PLAN ONLY]     the running DevCloud GA kernel package is below"
+    echo "[PLAN ONLY]     ${AMD_DEVCLOUD_MINIMUM_FIXED_KERNEL_PACKAGE_VERSION}."
+else
+    # shellcheck disable=SC2119 # The selector deliberately accepts no arguments.
+    if ! _system_upgrade_option="$(
+        select_amd_devcloud_system_upgrade_option_dont_wrap
+    )"; then
+        exit 1
+    fi
+    if [ -n "${_system_upgrade_option}" ]; then
+        AMD_DEVCLOUD_SYSTEM_UPGRADE_ARGUMENTS+=("${_system_upgrade_option}")
+    fi
+fi
+readonly AMD_DEVCLOUD_SYSTEM_UPGRADE_ARGUMENTS
 run_stage "${MILESTONES_DIR}" "${AMD_DEVCLOUD_SYSTEM_UPGRADE_STAGE_NAME}" \
-    "${AMD_DEVCLOUD_SYSTEM_UPGRADE_OPTION}"
+    "${AMD_DEVCLOUD_SYSTEM_UPGRADE_ARGUMENTS[@]}"
 run_stage "${MILESTONES_DIR}" "${AMD_DEVCLOUD_TMUX_STAGE_NAME}"
 reboot_with_ack_dont_wrap \
     "${MILESTONES_DIR}" "${AMD_DEVCLOUD_SYSTEM_UPGRADE_REBOOT_NAME}"

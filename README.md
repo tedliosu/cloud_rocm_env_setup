@@ -316,15 +316,20 @@ overlaps its existing bootstrap scope.
     - Treat Ubuntu 24.04 GA `linux` `6.8.0-149.149` as the minimum fixed package
       version for CVE-2026-98432; do not generalize this into a permanently
       moving latest-kernel requirement.
-    - Plain `apt-get upgrade` kept the transition back because a new kernel
-      image requires newly installed dependency packages. DevCloud now
-      explicitly opts into the shared updater's documented
+    - Plain `apt-get upgrade` can keep a required transition back because a new
+      kernel image requires newly installed dependency packages. DevCloud now
+      inspects the installed running-kernel package before the upgrade and opts
+      into the shared updater's documented
       [`--with-new-pkgs`](https://manpages.ubuntu.com/manpages/noble/man8/apt-get.8.html)
-      behavior, which permits those additions without permitting package
-      removals. Hot Aisle and Azure retain the conservative plain-upgrade
-      default because this DevCloud GA-kernel receipt does not establish their
-      kernel or image policy. Both modes stop if either metadata refresh or
-      upgrade fails.
+      behavior only when that package is below the recorded floor. A kernel
+      already meeting the floor retains plain-upgrade behavior instead of
+      advancing to a newer ABI merely because one is available. When a
+      transition is required and the exact floor has left Ubuntu's active
+      repositories, APT may select a later available GA ABI; later verification
+      and AMDGPU installation still fail closed on incompatible state. Hot
+      Aisle and Azure retain the conservative plain-upgrade default because
+      this DevCloud GA-kernel receipt does not establish their kernel or image
+      policy. Both modes stop if either metadata refresh or upgrade fails.
     - DevCloud setup now requires the running `linux-image-6.8.0-*-generic`
       package to meet that exact floor after the system-upgrade reboot and
       repeats the check during post-driver verification. Local tests cover the

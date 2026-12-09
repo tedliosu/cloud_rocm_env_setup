@@ -51,6 +51,7 @@ for _expected_line in \
     "Would ensure that current environment is Ubuntu 24.04" \
     "Would require a finite accepted AMD DevCloud stack state" \
     "Would inspect current UFW state and apply the project" \
+    "Would permit new APT dependency packages only if" \
     "would run stage apt_get_sys_update" \
     "would run stage ensure_tmux" \
     "Would record reboot phase amd_devcloud_system_upgrade_reboot" \

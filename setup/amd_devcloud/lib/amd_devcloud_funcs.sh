@@ -498,14 +498,13 @@ install_amd_devcloud_repository_bootstrap() (
     echo "Pinned ROCm repository bootstrap and AMDGPU driver source installed and verified."
 )
 
-# Require the running DevCloud kernel to be the reviewed Ubuntu Noble GA stream
-#     at or above the advisory-specific fixed package version.
-# Usage: no arguments required
-# Returns: 0 for plan-only or an installed running-kernel image meeting the
-#          floor; 1 on failed observation, another kernel stream, or an older
-#          package version
+# Report the running DevCloud Noble GA kernel release and installed image
+#     package version as one tab-separated record.
+# Usage: _amd_devcloud_running_ga_kernel_package_state
+# Returns: 0 after writing <release>\t<version> to stdout; 1 on failed
+#          observation, another kernel stream, or malformed package state
 # shellcheck disable=SC2120 # Argument rejection is part of the helper contract.
-verify_amd_devcloud_kernel_security_floor_dont_wrap() {
+_amd_devcloud_running_ga_kernel_package_state() {
     local _required_command
     local _kernel_release
     local _kernel_image_package
@@ -514,19 +513,13 @@ verify_amd_devcloud_kernel_security_floor_dont_wrap() {
     local _kernel_package_version
 
     if [ "$#" -ne 0 ]; then
-        echo "ERROR: DevCloud kernel security-floor verification expects no arguments!" >&2
+        echo "ERROR: DevCloud kernel package observation expects no arguments!" >&2
         return 1
     fi
-    if [ "${SHOW_PLAN_ONLY:-0}" -eq 1 ]; then
-        echo "[PLAN ONLY] Would require the running Ubuntu Noble GA kernel"
-        echo "[PLAN ONLY]     package to be at least ${AMD_DEVCLOUD_MINIMUM_FIXED_KERNEL_PACKAGE_VERSION}"
-        echo "[PLAN ONLY]     for ${AMD_DEVCLOUD_KERNEL_SECURITY_FLOOR_CVE}."
-        return 0
-    fi
 
-    for _required_command in dpkg dpkg-query uname; do
+    for _required_command in dpkg-query uname; do
         if ! command -v "${_required_command}" >/dev/null 2>&1; then
-            echo "ERROR: kernel security-floor verification requires '${_required_command}'!" >&2
+            echo "ERROR: kernel package observation requires '${_required_command}'!" >&2
             return 1
         fi
     done
@@ -562,17 +555,95 @@ verify_amd_devcloud_kernel_security_floor_dont_wrap() {
         echo "    ${_kernel_image_package}: ${_kernel_package_state}" >&2
         return 1
     fi
+
+    printf '%s\t%s\n' "${_kernel_release}" "${_kernel_package_version}"
+}
+
+# Select the shared updater option only when the running DevCloud GA kernel is
+#     below the advisory-specific package floor.
+# Usage: select_amd_devcloud_system_upgrade_option_dont_wrap
+# Returns: 0 after writing --allow-new-dependencies for a below-floor kernel or
+#          no output for a kernel already meeting the floor; 1 on observation
+#          or version-comparison failure
+select_amd_devcloud_system_upgrade_option_dont_wrap() {
+    local _kernel_package_state
+    local _kernel_package_version
+
+    if [ "$#" -ne 0 ]; then
+        echo "ERROR: DevCloud system-upgrade selection expects no arguments!" >&2
+        return 1
+    fi
+    if ! command -v dpkg >/dev/null 2>&1; then
+        echo "ERROR: system-upgrade selection requires 'dpkg'!" >&2
+        return 1
+    fi
+    # shellcheck disable=SC2119 # The observer deliberately accepts no arguments.
+    if ! _kernel_package_state="$(
+        _amd_devcloud_running_ga_kernel_package_state
+    )"; then
+        return 1
+    fi
+    _kernel_package_version="${_kernel_package_state#*$'\t'}"
+
+    if dpkg --compare-versions "${_kernel_package_version}" ge \
+        "${AMD_DEVCLOUD_MINIMUM_FIXED_KERNEL_PACKAGE_VERSION}"; then
+        return 0
+    elif dpkg --compare-versions "${_kernel_package_version}" lt \
+        "${AMD_DEVCLOUD_MINIMUM_FIXED_KERNEL_PACKAGE_VERSION}"; then
+        printf '%s\n' "${AMD_DEVCLOUD_SYSTEM_UPGRADE_OPTION}"
+    else
+        echo "ERROR: unable to compare the running DevCloud kernel package" >&2
+        echo "    version '${_kernel_package_version}' with the security floor!" >&2
+        return 1
+    fi
+}
+
+# Require the running DevCloud kernel to be the reviewed Ubuntu Noble GA stream
+#     at or above the advisory-specific fixed package version.
+# Usage: no arguments required
+# Returns: 0 for plan-only or an installed running-kernel image meeting the
+#          floor; 1 on failed observation, another kernel stream, or an older
+#          package version
+# shellcheck disable=SC2120 # Argument rejection is part of the helper contract.
+verify_amd_devcloud_kernel_security_floor_dont_wrap() {
+    local _kernel_package_state
+    local _kernel_release
+    local _kernel_package_version
+
+    if [ "$#" -ne 0 ]; then
+        echo "ERROR: DevCloud kernel security-floor verification expects no arguments!" >&2
+        return 1
+    fi
+    if [ "${SHOW_PLAN_ONLY:-0}" -eq 1 ]; then
+        echo "[PLAN ONLY] Would require the running Ubuntu Noble GA kernel"
+        echo "[PLAN ONLY]     package to be at least ${AMD_DEVCLOUD_MINIMUM_FIXED_KERNEL_PACKAGE_VERSION}"
+        echo "[PLAN ONLY]     for ${AMD_DEVCLOUD_KERNEL_SECURITY_FLOOR_CVE}."
+        return 0
+    fi
+    if ! command -v dpkg >/dev/null 2>&1; then
+        echo "ERROR: kernel security-floor verification requires 'dpkg'!" >&2
+        return 1
+    fi
+    # shellcheck disable=SC2119 # The observer deliberately accepts no arguments.
+    if ! _kernel_package_state="$(
+        _amd_devcloud_running_ga_kernel_package_state
+    )"; then
+        return 1
+    fi
+    _kernel_release="${_kernel_package_state%%$'\t'*}"
+    _kernel_package_version="${_kernel_package_state#*$'\t'}"
+
     if ! dpkg --compare-versions "${_kernel_package_version}" ge \
         "${AMD_DEVCLOUD_MINIMUM_FIXED_KERNEL_PACKAGE_VERSION}"; then
         echo "ERROR: running kernel image package is below the fixed" >&2
         echo "    ${AMD_DEVCLOUD_KERNEL_SECURITY_FLOOR_CVE} floor:" >&2
-        echo "    ${_kernel_image_package}: ${_kernel_package_version}" >&2
+        echo "    linux-image-${_kernel_release}: ${_kernel_package_version}" >&2
         echo "    required: ${AMD_DEVCLOUD_MINIMUM_FIXED_KERNEL_PACKAGE_VERSION} or newer" >&2
         return 1
     fi
 
     echo "AMD DevCloud kernel security floor passed."
-    echo "Running kernel image: ${_kernel_image_package} (${_kernel_package_version})"
+    echo "Running kernel image: linux-image-${_kernel_release} (${_kernel_package_version})"
 }
 
 # Install and confirm the pinned AMDGPU DKMS and versioned AMD SMI packages,
