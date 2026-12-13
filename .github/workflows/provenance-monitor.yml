@@ -41,12 +41,29 @@ jobs:
       - name: Compare the direct AMD artifact with the reviewed receipt
         run: security/check_amd_devcloud_repository_bootstrap.sh
 
+  amd-devcloud-driver-compatibility:
+    name: AMDGPU 31.60 and ROCm 7.2 compatibility
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out reviewed compatibility contract
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check AMD's exact versioned compatibility row
+        run: security/check_amd_devcloud_driver_compatibility.sh
+
   amd-devcloud-dkms-noble-ga:
     name: AMDGPU DKMS on current Noble GA headers
     if: >-
       ${{ github.ref == 'refs/heads/main' &&
-          needs.amd-devcloud-repository-bootstrap.result == 'success' }}
-    needs: amd-devcloud-repository-bootstrap
+          needs.amd-devcloud-repository-bootstrap.result == 'success' &&
+          needs.amd-devcloud-driver-compatibility.result == 'success' }}
+    needs:
+      - amd-devcloud-repository-bootstrap
+      - amd-devcloud-driver-compatibility
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

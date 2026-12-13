@@ -9,6 +9,7 @@ readonly REPO_ROOT
 
 readonly -a LOCAL_TESTS=(
     security/tests/amd_devcloud_dkms_sentinel_plan_test.sh
+    security/tests/amd_devcloud_driver_compatibility_test.sh
     security/tests/amd_devcloud_repository_bootstrap_provenance_test.sh
     security/tests/ubuntu_noble_ga_kernel_advisory_test.sh
     setup/amd_devcloud/tests/acceptance_probe_test.sh

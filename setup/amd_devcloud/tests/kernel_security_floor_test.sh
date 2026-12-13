@@ -10,7 +10,7 @@ readonly SCRIPT_DIR
 # shellcheck source=../lib/amd_devcloud_funcs.sh
 . "${SCRIPT_DIR}/../lib/amd_devcloud_funcs.sh"
 
-TEST_KERNEL_RELEASE="6.8.0-151-generic"
+TEST_KERNEL_RELEASE="6.8.0-149-generic"
 TEST_KERNEL_PACKAGE_STATUS="installed"
 TEST_KERNEL_PACKAGE_VERSION="${AMD_DEVCLOUD_MINIMUM_FIXED_KERNEL_PACKAGE_VERSION}"
 TEST_UNAME_STATUS=0
@@ -36,7 +36,7 @@ dpkg-query() {
 # Outputs: None.
 # Returns: 0.
 reset_kernel_fixture() {
-    TEST_KERNEL_RELEASE="6.8.0-151-generic"
+    TEST_KERNEL_RELEASE="6.8.0-149-generic"
     TEST_KERNEL_PACKAGE_STATUS="installed"
     TEST_KERNEL_PACKAGE_VERSION="${AMD_DEVCLOUD_MINIMUM_FIXED_KERNEL_PACKAGE_VERSION}"
     TEST_UNAME_STATUS=0
@@ -106,16 +106,10 @@ expect_kernel_acceptance
 expect_upgrade_option ""
 
 reset_kernel_fixture
-TEST_KERNEL_RELEASE="6.8.0-152-generic"
-TEST_KERNEL_PACKAGE_VERSION="6.8.0-152.152"
-expect_kernel_acceptance
-expect_upgrade_option ""
-
-reset_kernel_fixture
 TEST_KERNEL_RELEASE="6.8.0-150-generic"
 TEST_KERNEL_PACKAGE_VERSION="6.8.0-150.150"
-expect_kernel_rejection
-expect_upgrade_option "${AMD_DEVCLOUD_SYSTEM_UPGRADE_OPTION}"
+expect_kernel_acceptance
+expect_upgrade_option ""
 
 reset_kernel_fixture
 TEST_KERNEL_RELEASE="6.8.0-147-generic"

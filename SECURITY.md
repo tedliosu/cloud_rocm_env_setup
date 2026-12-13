@@ -28,12 +28,15 @@ repository-bootstrap package against its reviewed canonical URL, absence of a
 redirect, exact SHA-256, and exact package version. It also checks Canonical's
 Noble USN OVAL feed for a Critical GA `linux` fixed version newer than the
 reviewed DevCloud kernel floor, rejecting redirect drift from Canonical's
-expected feed. Both checks report drift by failing; neither updates or blesses
-new trust metadata, changes the accepted floor, or establishes that a notice
-applies to the selected provider generation. These narrow checks and the local
-modeled security tests do not establish end-to-end supply-chain security or
-guarantee resistance to upstream, hosting, signing, transport, runner, or
-account compromise.
+expected feed. A third check requires AMD's exact versioned 31.60 compatibility
+page to retain one `31.60.x` table row that explicitly includes ROCm `7.2.x`;
+it rejects origin or redirect drift and does not infer support from unrelated
+page text. These checks report drift by failing; none updates or blesses new
+trust metadata, changes the accepted floor, or establishes that a notice or
+compatibility statement applies to the selected provider generation. These
+narrow checks and the local modeled security tests do not establish end-to-end
+supply-chain security or guarantee resistance to upstream, hosting, signing,
+transport, runner, or account compromise.
 
 The monthly and manually dispatched AMDGPU header-build sentinel is gated on
 the repository-bootstrap receipt and rechecks the exact signed AMDGPU source

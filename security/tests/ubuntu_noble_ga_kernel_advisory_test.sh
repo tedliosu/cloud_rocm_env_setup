@@ -121,8 +121,8 @@ readonly TEST_COMPRESSED_FIXTURE
 TEST_EFFECTIVE_URL="${TEST_OVAL_URL}"
 export TEST_COMPRESSED_FIXTURE TEST_EFFECTIVE_URL
 
-write_fixture "${_fixture}" Critical USN-9173-1 6.8.0-151.151
-python3 "${PARSER}" "${_fixture}" 6.8.0-151.151 >/dev/null
+write_fixture "${_fixture}" Critical USN-9022-1 6.8.0-149.149
+python3 "${PARSER}" "${_fixture}" 6.8.0-149.149 >/dev/null
 bzip2 --compress --stdout -- "${_fixture}" > "${TEST_COMPRESSED_FIXTURE}"
 expect_checker_status 0 "matching reviewed advisory floor"
 
@@ -132,17 +132,17 @@ expect_checker_status 2 "unexpected OVAL redirect destination"
 TEST_EFFECTIVE_URL="${TEST_OVAL_URL}"
 export TEST_EFFECTIVE_URL
 
-write_fixture "${_fixture}" Critical USN-9999-1 6.8.0-155.155
-expect_parser_status 1 6.8.0-151.151 \
+write_fixture "${_fixture}" Critical USN-9173-1 6.8.0-151.151
+expect_parser_status 1 6.8.0-149.149 \
     "newer Critical Noble GA linux advisory"
 bzip2 --compress --stdout -- "${_fixture}" > "${TEST_COMPRESSED_FIXTURE}"
 expect_checker_status 1 "newer Critical advisory through fetch wrapper"
 
-write_fixture "${_fixture}" High USN-9999-1 6.8.0-155.155
-expect_parser_status 2 6.8.0-151.151 \
+write_fixture "${_fixture}" High USN-9173-1 6.8.0-151.151
+expect_parser_status 2 6.8.0-149.149 \
     "fixture without a Critical Noble GA linux record"
 
-write_fixture "${_fixture}" Critical USN-9999-1 6.11.0-1.1
-expect_parser_status 2 6.8.0-151.151 "another kernel stream"
+write_fixture "${_fixture}" Critical USN-9173-1 6.11.0-1.1
+expect_parser_status 2 6.8.0-149.149 "another kernel stream"
 
 echo "PASSED Ubuntu Noble GA kernel advisory parser tests!"

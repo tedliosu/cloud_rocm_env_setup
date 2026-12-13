@@ -617,7 +617,7 @@ verify_amd_devcloud_kernel_security_floor_dont_wrap() {
     if [ "${SHOW_PLAN_ONLY:-0}" -eq 1 ]; then
         echo "[PLAN ONLY] Would require the running Ubuntu Noble GA kernel"
         echo "[PLAN ONLY]     package to be at least ${AMD_DEVCLOUD_MINIMUM_FIXED_KERNEL_PACKAGE_VERSION}"
-        echo "[PLAN ONLY]     for ${AMD_DEVCLOUD_KERNEL_SECURITY_FLOOR_NOTICE}."
+        echo "[PLAN ONLY]     for ${AMD_DEVCLOUD_KERNEL_SECURITY_FLOOR_CVE}."
         return 0
     fi
     if ! command -v dpkg >/dev/null 2>&1; then
@@ -636,7 +636,7 @@ verify_amd_devcloud_kernel_security_floor_dont_wrap() {
     if ! dpkg --compare-versions "${_kernel_package_version}" ge \
         "${AMD_DEVCLOUD_MINIMUM_FIXED_KERNEL_PACKAGE_VERSION}"; then
         echo "ERROR: running kernel image package is below the fixed" >&2
-        echo "    ${AMD_DEVCLOUD_KERNEL_SECURITY_FLOOR_NOTICE} floor:" >&2
+        echo "    ${AMD_DEVCLOUD_KERNEL_SECURITY_FLOOR_CVE} floor:" >&2
         echo "    linux-image-${_kernel_release}: ${_kernel_package_version}" >&2
         echo "    required: ${AMD_DEVCLOUD_MINIMUM_FIXED_KERNEL_PACKAGE_VERSION} or newer" >&2
         return 1

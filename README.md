@@ -33,9 +33,11 @@ vulnerabilities through the private route documented in
   workload smokes.
 - `tests/` contains the local test driver, repository-wide ShellCheck entry
   point, and the human-facing [testing guide](tests/README.md).
-- `security/` contains narrow deterministic checks for selected direct
-  upstream provenance receipts; scheduled automation reports drift without
-  accepting new trust metadata.
+- `security/` contains narrow deterministic security, provenance, and selected
+  upstream support-contract drift checks. Scheduled automation reports drift
+  without accepting new trust metadata or compatibility claims automatically;
+  runtime and workload compatibility validation remains under `setup/` and
+  `validate/`.
 - `README.md`, `CONTRIBUTING.md`, and `SECURITY.md` describe support, public
   reporting, and confidential vulnerability reporting respectively.
 
@@ -367,11 +369,6 @@ overlaps its existing bootstrap scope.
       `6.8.0-151.151` as a candidate security floor, not an accepted DevCloud
       generation, until AMDGPU compatibility and provider behavior are
       reviewed and accepted.
-- [ ] Evaluate whether one exact AMD compatibility-document identity and a
-  small set of reviewed support markers can be monitored without brittle
-  page-scraping noise. Prefer no automated document check over a check that
-  routinely produces unactionable drift.
-
 ### AMD DevCloud `doctl` Installation Example
 
 - [ ] On a clean Ubuntu 24.04 x86-64 control environment, cross-check the
