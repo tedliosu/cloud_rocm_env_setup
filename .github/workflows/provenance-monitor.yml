@@ -44,8 +44,7 @@ jobs:
   amd-devcloud-dkms-noble-ga:
     name: AMDGPU DKMS on current Noble GA headers
     if: >-
-      ${{ github.event_name == 'workflow_dispatch' &&
-          github.ref == 'refs/heads/main' &&
+      ${{ github.ref == 'refs/heads/main' &&
           needs.amd-devcloud-repository-bootstrap.result == 'success' }}
     needs: amd-devcloud-repository-bootstrap
     runs-on: ubuntu-24.04

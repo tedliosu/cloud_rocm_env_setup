@@ -334,6 +334,22 @@ overlaps its existing bootstrap scope.
       immediate follow-up lookup returned `404`. This closes the
       advisory-specific fixed-kernel acceptance without promising compatibility
       with later GA ABIs or promoting DevCloud to first-class support.
+16. Version-stamped AMDGPU DKMS monitoring evidence:
+    - On 2026-12-13, the initial manually dispatched security-monitor run at
+      reviewed commit `95625233d5a02db9dc366dc73285181f86544ca6` validated
+      the pinned repository-bootstrap artifact and completed the build-only
+      AMDGPU DKMS sentinel in about five and a half minutes.
+    - The sentinel built AMDGPU DKMS `7.1.9-2407772.24.04` for the then-current
+      Noble GA `6.8.0-155-generic` headers. The ephemeral hosted runner was
+      booted into `7.0.0-1020-azure`, and the matching target image package was
+      not installed. This confirms the intended isolated header-build behavior;
+      it does not establish kernel-image, module-load, device, provider, or
+      ROCm workload compatibility.
+    - The same run reported `USN-9173-1` and fixed package version
+      `6.8.0-151.151` as Critical GA `linux` drift above the accepted
+      `6.8.0-149.149` floor. The expected failed advisory job reported a manual
+      review trigger without preventing the independently provenance-gated
+      DKMS job from running.
 
 # TODOs
 
@@ -351,42 +367,10 @@ overlaps its existing bootstrap scope.
       `6.8.0-151.151` as a candidate security floor, not an accepted DevCloud
       generation, until AMDGPU compatibility and provider behavior are
       reviewed and accepted.
-    - The monthly default-branch monitor now reports a Critical GA `linux`
-      fixed version newer than the reviewed floor. It uses Canonical's
-      recommended machine-readable [Ubuntu OVAL data](https://ubuntu.com/security/oval),
-      rejects redirect drift, and does not automatically update a kernel,
-      driver, hash, or compatibility decision.
-- [ ] Complete the bounded AMDGPU compatibility-monitor prototype:
-    - Manually dispatch and review the initial build-only GitHub Actions
-      sentinel. It resolves the current Noble GA `linux` headers and attempts
-      the exact selected AMDGPU DKMS build without loading a module. The job is
-      gated on the existing repository-bootstrap origin, redirect, digest, and
-      metadata check and rechecks the exact signed AMDGPU APT source and package
-      selection; a provenance failure skips the build.
-    - Keep this a deliberately header-only compile probe. Preserve and report
-      the hosted runner's running kernel and installed image/header state, but
-      do not invoke the AMD package's automatic DKMS post-install path. Extract
-      the exact package source and issue an explicit target-only `dkms build`
-      with isolated DKMS/install trees and the resolved GA header directory.
-      Header and image packages can exist independently; neither a header-only
-      build nor an unbooted matching image proves behavior on that kernel.
-    - Run only reviewed default-branch code through manual dispatch or a bounded
-      schedule with read-only repository permissions. Do not execute unreviewed
-      pull-request code as a privileged kernel-package build input.
-    - Treat a successful header build as an early kernel-API compatibility
-      signal, not proof that the module loads, `/dev/kfd` works, an MI300X VF
-      initializes, or ROCm workloads pass. New ABI drift still requires manual
-      review and provider acceptance before changing a validated generation.
-    - Keep the allowlist narrow and aggregate non-actionable observations so
-      this does not become a host scanner or routine alert stream.
-    - Keep the DKMS job manual-only until its runner behavior, duration,
-      bandwidth, and diagnostic quality have been reviewed. After that
-      acceptance, decide whether a bounded schedule provides enough advance
-      warning to justify its recurring cost and notifications.
-    - Evaluate whether one exact AMD compatibility-document identity and a
-      small set of reviewed support markers can be monitored without brittle
-      page-scraping noise. Prefer no automated document check over a check that
-      routinely produces unactionable drift.
+- [ ] Evaluate whether one exact AMD compatibility-document identity and a
+  small set of reviewed support markers can be monitored without brittle
+  page-scraping noise. Prefer no automated document check over a check that
+  routinely produces unactionable drift.
 
 ### AMD DevCloud `doctl` Installation Example
 

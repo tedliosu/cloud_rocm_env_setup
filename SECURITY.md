@@ -27,21 +27,25 @@ The scheduled security monitor checks the pinned AMD DevCloud
 repository-bootstrap package against its reviewed canonical URL, absence of a
 redirect, exact SHA-256, and exact package version. It also checks Canonical's
 Noble USN OVAL feed for a Critical GA `linux` fixed version newer than the
-reviewed DevCloud kernel floor. Both checks report drift by failing; neither
-updates or blesses new trust metadata, changes the accepted floor, or
-establishes that a notice applies to the selected provider generation. These
-narrow checks and the local modeled security tests do not establish end-to-end
-supply-chain security or guarantee resistance to upstream, hosting, signing,
-transport, runner, or account compromise.
+reviewed DevCloud kernel floor, rejecting redirect drift from Canonical's
+expected feed. Both checks report drift by failing; neither updates or blesses
+new trust metadata, changes the accepted floor, or establishes that a notice
+applies to the selected provider generation. These narrow checks and the local
+modeled security tests do not establish end-to-end supply-chain security or
+guarantee resistance to upstream, hosting, signing, transport, runner, or
+account compromise.
 
-The manual AMDGPU header-build sentinel is gated on the repository-bootstrap
-receipt and rechecks the exact signed AMDGPU source and package selection. It
-uses an ephemeral GitHub-hosted runner, extracts the selected package source,
-and explicitly builds only for the resolved Noble GA headers in isolated DKMS
-and install trees. It does not invoke the package's automatic DKMS post-install
+The monthly and manually dispatched AMDGPU header-build sentinel is gated on
+the repository-bootstrap receipt and rechecks the exact signed AMDGPU source
+and package selection. It runs only reviewed default-branch code on an
+ephemeral GitHub-hosted runner, extracts the selected package source, and
+explicitly builds only for the resolved Noble GA headers in isolated DKMS and
+install trees. It does not invoke the package's automatic DKMS post-install
 path, install the resulting module, or load it. A successful run is only an
 early kernel-API compilation signal; it does not establish kernel-image,
-module-load, device, provider, or ROCm workload compatibility.
+module-load, device, provider, or ROCm workload compatibility. Keep its
+allowlist and package/kernel matrix narrow and its schedule monthly unless
+additional recurring work is justified by actionable advance warning.
 
 ## Reporting a Vulnerability
 
