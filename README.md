@@ -369,21 +369,6 @@ overlaps its existing bootstrap scope.
       `6.8.0-151.151` as a candidate security floor, not an accepted DevCloud
       generation, until AMDGPU compatibility and provider behavior are
       reviewed and accepted.
-### AMD DevCloud `doctl` Installation Example
-
-- [ ] On a clean Ubuntu 24.04 x86-64 control environment, cross-check the
-  current upstream `doctl` installation documentation and selected release,
-  then execute the exact pinned standalone-install example in
-  `setup/amd_devcloud/README.md` end to end.
-    - This is a local documentation check; it requires neither an API token nor
-      a paid DevCloud resource.
-    - Keep the example explicitly non-authoritative even after it passes. Do
-      not generalize one result to other operating systems, architectures, or
-      `doctl` releases.
-    - Do not schedule another paid lifecycle round solely to repeat the
-      provisioning, firewall attachment, SSH, and deletion commands already
-      accepted on 2026-10-03 and 2026-10-04.
-
 ### Supply-Chain Hardening
 
 - [ ] Replace the current Kitware and Intel signing-key streams with controlled

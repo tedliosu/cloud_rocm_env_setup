@@ -27,10 +27,14 @@ The example is intentionally limited to Ubuntu 24.04 x86-64 and the official
 `doctl` 1.177.0 Linux amd64 archive. It pins that release, verifies the archive
 against the checksum manifest published with the same release, and installs it
 for the current user without `sudo`, package-manager changes, or shell-startup
-edits. The exact block has received static shell review but has not yet been
-executed end to end as written. It is not installation guidance for another OS,
-architecture, release, update, or concurrent installation. See the upstream
-[`v1.177.0` release](https://github.com/digitalocean/doctl/releases/tag/v1.177.0)
+edits. On 2026-12-12, the exact block was cross-checked against DigitalOcean's
+then-current installation guide and selected release, then executed end to end
+under an isolated temporary home on an Ubuntu 24.04 x86-64 control system. The
+upstream guide then demonstrated newer `doctl` 2.17.0; retaining 1.177.0 here
+is a deliberate reproducibility choice for the previously accepted DevCloud
+control-client generation, not a claim that it is current. This is not
+installation guidance for another OS, architecture, release, update, or
+concurrent installation. See the upstream [`v1.177.0` release](https://github.com/digitalocean/doctl/releases/tag/v1.177.0)
 for the pinned artifacts.
 
 ```bash
@@ -49,13 +53,50 @@ for the pinned artifacts.
   doctl_download_dir="$(mktemp --directory)"
   printf 'doctl download directory: %s\n' "${doctl_download_dir}"
 
-  curl --fail --location --show-error \
-    --output "${doctl_download_dir}/${doctl_manifest}" \
-    "https://github.com/digitalocean/doctl/releases/download/v${doctl_version}/${doctl_manifest}"
+  doctl_release_url="https://github.com/digitalocean/doctl/releases/download/v${doctl_version}"
+  expected_asset_authority="release-assets.githubusercontent.com"
 
-  curl --fail --location --show-error \
-    --output "${doctl_download_dir}/${doctl_asset}" \
-    "https://github.com/digitalocean/doctl/releases/download/v${doctl_version}/${doctl_asset}"
+  manifest_effective_url="$(
+    curl --fail --location --show-error \
+      --proto '=https' --proto-redir '=https' \
+      --output "${doctl_download_dir}/${doctl_manifest}" \
+      --write-out '%{url_effective}' \
+      "${doctl_release_url}/${doctl_manifest}"
+  )"
+  case ${manifest_effective_url} in
+    https://*) ;;
+    *)
+      echo "ERROR: checksum manifest did not resolve through HTTPS." >&2
+      exit 1
+      ;;
+  esac
+  manifest_effective_authority="${manifest_effective_url#https://}"
+  manifest_effective_authority="${manifest_effective_authority%%/*}"
+  if [ "${manifest_effective_authority}" != "${expected_asset_authority}" ]; then
+    echo "ERROR: checksum manifest resolved through an unexpected authority: ${manifest_effective_authority}" >&2
+    exit 1
+  fi
+
+  asset_effective_url="$(
+    curl --fail --location --show-error \
+      --proto '=https' --proto-redir '=https' \
+      --output "${doctl_download_dir}/${doctl_asset}" \
+      --write-out '%{url_effective}' \
+      "${doctl_release_url}/${doctl_asset}"
+  )"
+  case ${asset_effective_url} in
+    https://*) ;;
+    *)
+      echo "ERROR: doctl archive did not resolve through HTTPS." >&2
+      exit 1
+      ;;
+  esac
+  asset_effective_authority="${asset_effective_url#https://}"
+  asset_effective_authority="${asset_effective_authority%%/*}"
+  if [ "${asset_effective_authority}" != "${expected_asset_authority}" ]; then
+    echo "ERROR: doctl archive resolved through an unexpected authority: ${asset_effective_authority}" >&2
+    exit 1
+  fi
 
   cd "${doctl_download_dir}"
   awk -v asset="${doctl_asset}" \
@@ -80,13 +121,20 @@ for the pinned artifacts.
 
 The two release files come through the same GitHub HTTPS channel. This
 checksum detects corruption or mismatched bytes; it is not independent
-publisher authentication. The commands deliberately stop if the destination
-already exists so they do not overwrite an installation that has not been
-reviewed. The printed temporary directory is left available for inspection
-and may be removed manually after the installation is accepted. This small
-fresh-install example does not inherit the separate unpublished installer's
-update, atomic replacement, concurrency, destination-hardening, architecture,
-or test-suite contract.
+publisher authentication. The commands require HTTPS for the original and
+redirected requests and require both assets to resolve through GitHub's
+reviewed `release-assets.githubusercontent.com` authority. A changed redirect
+authority stops for review instead of being accepted automatically. The
+commands deliberately stop if the destination already exists so they do not
+overwrite an installation that has not been reviewed. The printed temporary
+directory is left available for inspection and may be removed manually after
+the installation is accepted. The isolated 2026-12-12 run validated the
+published checksum, single-file `doctl` archive shape, reported
+`doctl version 1.177.0-release`, and installed mode `0755`; it did not use an
+API token or exercise provider operations. This small fresh-install example
+does not inherit the separate unpublished installer's update, atomic
+replacement, concurrency, destination-hardening, architecture, or test-suite
+contract.
 
 The rest of this guide invokes the binary by its absolute user-local path, so
 `${HOME}/.local/bin` does not have to be added to persistent `PATH`.
