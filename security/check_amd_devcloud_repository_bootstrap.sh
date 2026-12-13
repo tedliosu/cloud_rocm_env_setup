@@ -8,10 +8,22 @@ REPO_ROOT="$(realpath "${SCRIPT_DIR}/..")"
 readonly REPO_ROOT
 readonly TRUSTED_ORIGIN="https://repo.radeon.com"
 
+_verified_output=""
+if [ "$#" -eq 2 ] && [ "$1" = "--verified-output" ]; then
+    _verified_output="$2"
+    if [ -e "${_verified_output}" ] || [ ! -d "$(dirname -- "${_verified_output}")" ]; then
+        echo "ERROR: verified output must be a new file in an existing directory!" >&2
+        exit 1
+    fi
+elif [ "$#" -ne 0 ]; then
+    echo "Usage: ${0##*/} [--verified-output <new-file>]" >&2
+    exit 1
+fi
+
 # shellcheck source=../setup/amd_devcloud/lib/amd_devcloud_vars.sh
 . "${REPO_ROOT}/setup/amd_devcloud/lib/amd_devcloud_vars.sh"
 
-for _required_command in curl dpkg-deb mktemp rm sha256sum; do
+for _required_command in curl dirname dpkg-deb install mktemp rm sha256sum; do
     if ! command -v "${_required_command}" >/dev/null 2>&1; then
         echo "ERROR: provenance check requires '${_required_command}'!" >&2
         exit 1
@@ -69,6 +81,12 @@ if [ "${_package_version}" != \
     "${AMD_DEVCLOUD_REPOSITORY_BOOTSTRAP_PACKAGE_VERSION}" ]; then
     echo "ERROR: AMD repository-bootstrap package-version drift detected!" >&2
     exit 1
+fi
+if [ -n "${_verified_output}" ]; then
+    if ! install --mode=0644 -- "${_package_path}" "${_verified_output}"; then
+        echo "ERROR: unable to retain the verified AMD repository bootstrap!" >&2
+        exit 1
+    fi
 fi
 
 echo "AMD DevCloud repository-bootstrap provenance receipt still matches."

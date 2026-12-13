@@ -341,21 +341,35 @@ overlaps its existing bootstrap scope.
 
 ### Ubuntu GA Kernel Security and AMDGPU Compatibility
 
-- [ ] Evaluate one bounded, low-noise scheduled monitor for Critical Ubuntu
-  24.04 GA `linux` advisories and relevant AMD support-document drift:
-    - Prefer Canonical's recommended machine-readable
-      [Ubuntu OVAL data](https://ubuntu.com/security/oval); Canonical says its
-      JSON Security API remains a work in progress and should not be used for
-      production automation.
-    - Report a new affected advisory, fixed-version change, or reviewed AMD
-      support-identity change without automatically updating an accepted
-      kernel, driver, hash, or compatibility decision.
-    - Prototype a build-only GitHub Actions sentinel that resolves the current
-      Noble GA `linux` headers and attempts the exact selected AMDGPU DKMS build
-      without loading a module. Gate it on the existing repository-bootstrap
-      origin, redirect, digest, and metadata check plus the exact signed AMDGPU
-      APT source and package selection; a provenance failure must skip the
-      build rather than weakening or bypassing the trust boundary.
+- [ ] Validate the Critical Noble GA `linux` candidate security floor reported
+  by Canonical's USN OVAL data before changing the accepted DevCloud floor:
+    - `USN-9173-1`, issued 2026-11-19, records `6.8.0-151.151` as the fixed GA
+      package version, newer than the currently reviewed `6.8.0-149.149`
+      floor. Canonical's notice explicitly includes the Noble `linux` package,
+      the x86 architecture, and `linux-image-6.8.0-151-generic`, and warns that
+      its ABI change requires third-party modules to be rebuilt. Treat
+      `6.8.0-151.151` as a candidate security floor, not an accepted DevCloud
+      generation, until AMDGPU compatibility and provider behavior are
+      reviewed and accepted.
+    - The monthly default-branch monitor now reports a Critical GA `linux`
+      fixed version newer than the reviewed floor. It uses Canonical's
+      recommended machine-readable [Ubuntu OVAL data](https://ubuntu.com/security/oval),
+      rejects redirect drift, and does not automatically update a kernel,
+      driver, hash, or compatibility decision.
+- [ ] Complete the bounded AMDGPU compatibility-monitor prototype:
+    - Manually dispatch and review the initial build-only GitHub Actions
+      sentinel. It resolves the current Noble GA `linux` headers and attempts
+      the exact selected AMDGPU DKMS build without loading a module. The job is
+      gated on the existing repository-bootstrap origin, redirect, digest, and
+      metadata check and rechecks the exact signed AMDGPU APT source and package
+      selection; a provenance failure skips the build.
+    - Keep this a deliberately header-only compile probe. Preserve and report
+      the hosted runner's running kernel and installed image/header state, but
+      do not invoke the AMD package's automatic DKMS post-install path. Extract
+      the exact package source and issue an explicit target-only `dkms build`
+      with isolated DKMS/install trees and the resolved GA header directory.
+      Header and image packages can exist independently; neither a header-only
+      build nor an unbooted matching image proves behavior on that kernel.
     - Run only reviewed default-branch code through manual dispatch or a bounded
       schedule with read-only repository permissions. Do not execute unreviewed
       pull-request code as a privileged kernel-package build input.
@@ -365,6 +379,14 @@ overlaps its existing bootstrap scope.
       review and provider acceptance before changing a validated generation.
     - Keep the allowlist narrow and aggregate non-actionable observations so
       this does not become a host scanner or routine alert stream.
+    - Keep the DKMS job manual-only until its runner behavior, duration,
+      bandwidth, and diagnostic quality have been reviewed. After that
+      acceptance, decide whether a bounded schedule provides enough advance
+      warning to justify its recurring cost and notifications.
+    - Evaluate whether one exact AMD compatibility-document identity and a
+      small set of reviewed support markers can be monitored without brittle
+      page-scraping noise. Prefer no automated document check over a check that
+      routinely produces unactionable drift.
 
 ### AMD DevCloud `doctl` Installation Example
 

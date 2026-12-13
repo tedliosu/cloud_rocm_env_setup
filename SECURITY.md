@@ -23,13 +23,25 @@ decisions. Package names, plausible branding, search ranking, and visual URL
 similarity are not source authentication. Optional diagnostics may be skipped
 when their provenance cannot be established safely.
 
-The scheduled provenance monitor checks the pinned AMD DevCloud
+The scheduled security monitor checks the pinned AMD DevCloud
 repository-bootstrap package against its reviewed canonical URL, absence of a
-redirect, exact SHA-256, and exact package version. It reports drift by failing;
-it does not update or bless new metadata. This narrow check and the local
-modeled security tests do not establish end-to-end supply-chain security or
-guarantee resistance to upstream, hosting, signing, transport, runner, or
-account compromise.
+redirect, exact SHA-256, and exact package version. It also checks Canonical's
+Noble USN OVAL feed for a Critical GA `linux` fixed version newer than the
+reviewed DevCloud kernel floor. Both checks report drift by failing; neither
+updates or blesses new trust metadata, changes the accepted floor, or
+establishes that a notice applies to the selected provider generation. These
+narrow checks and the local modeled security tests do not establish end-to-end
+supply-chain security or guarantee resistance to upstream, hosting, signing,
+transport, runner, or account compromise.
+
+The manual AMDGPU header-build sentinel is gated on the repository-bootstrap
+receipt and rechecks the exact signed AMDGPU source and package selection. It
+uses an ephemeral GitHub-hosted runner, extracts the selected package source,
+and explicitly builds only for the resolved Noble GA headers in isolated DKMS
+and install trees. It does not invoke the package's automatic DKMS post-install
+path, install the resulting module, or load it. A successful run is only an
+early kernel-API compilation signal; it does not establish kernel-image,
+module-load, device, provider, or ROCm workload compatibility.
 
 ## Reporting a Vulnerability
 

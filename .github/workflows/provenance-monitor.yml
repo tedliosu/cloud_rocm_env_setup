@@ -1,4 +1,4 @@
-name: Provenance monitor
+name: Security drift monitor
 
 on:
   workflow_dispatch:
@@ -8,9 +8,28 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: security-drift-monitor
+  cancel-in-progress: false
+
 jobs:
+  ubuntu-noble-ga-kernel-advisories:
+    name: Ubuntu Noble GA kernel advisories
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out reviewed security floor
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check Canonical OVAL for Critical GA linux drift
+        run: security/check_ubuntu_noble_ga_kernel_advisories.sh
+
   amd-devcloud-repository-bootstrap:
     name: AMD DevCloud repository bootstrap
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -21,3 +40,21 @@ jobs:
 
       - name: Compare the direct AMD artifact with the reviewed receipt
         run: security/check_amd_devcloud_repository_bootstrap.sh
+
+  amd-devcloud-dkms-noble-ga:
+    name: AMDGPU DKMS on current Noble GA headers
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' &&
+          github.ref == 'refs/heads/main' &&
+          needs.amd-devcloud-repository-bootstrap.result == 'success' }}
+    needs: amd-devcloud-repository-bootstrap
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out reviewed build policy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the exact AMDGPU DKMS on current Noble GA headers
+        run: security/build_amd_devcloud_dkms_on_noble_ga.sh

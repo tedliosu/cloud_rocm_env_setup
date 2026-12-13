@@ -92,6 +92,20 @@ reset_observations
 "${REPO_ROOT}/security/check_amd_devcloud_repository_bootstrap.sh" >/dev/null
 
 reset_observations
+_verified_output="${TEST_TMP_DIR}/verified-amdgpu-install.deb"
+"${REPO_ROOT}/security/check_amd_devcloud_repository_bootstrap.sh" \
+    --verified-output "${_verified_output}" >/dev/null
+if [ "$(cat -- "${_verified_output}")" != "mock AMD package" ]; then
+    echo "FAILED: retained repository bootstrap differs from verified input!" >&2
+    exit 1
+fi
+if "${REPO_ROOT}/security/check_amd_devcloud_repository_bootstrap.sh" \
+    --verified-output "${_verified_output}" >/dev/null 2>&1; then
+    echo "FAILED: provenance check overwrote an existing output file!" >&2
+    exit 1
+fi
+
+reset_observations
 TEST_CURL_STATUS=22
 export TEST_CURL_STATUS
 expect_rejection "failed provenance download"
