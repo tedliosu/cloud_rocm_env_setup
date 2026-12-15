@@ -336,6 +336,48 @@ overlaps its existing bootstrap scope.
       immediate follow-up lookup returned `404`. This closes the
       advisory-specific fixed-kernel acceptance without promising compatibility
       with later GA ABIs or promoting DevCloud to first-class support.
+    - On 2026-12-15, a fresh Ubuntu 24.04.5 Bare OS instance at reviewed
+      candidate commit `c695967` began with
+      `linux-image-6.8.0-149-generic` package `6.8.0-149.149`, below the
+      `USN-9173-1` candidate floor. The conditional updater selected
+      `--allow-new-dependencies`; after the acknowledged system reboot, the
+      running image was `linux-image-6.8.0-155-generic` package
+      `6.8.0-155.155`, satisfying the exact `6.8.0-151.151` minimum without
+      making later GA ABIs permanently accepted.
+    - That upgrade also installed `cloud-init` `26.2-0ubuntu1~24.04.3` and
+      displayed a provider-created `CVE-2026-122155` remediation notice. A
+      bounded read-only inspection found the public datasource represented by
+      a redaction marker, the sensitive instance-data file root-owned with
+      mode `0600`, and the root password locked. The bootstrap did not remove
+      the provider warning or assume ownership of cloud-init configuration.
+    - AMDGPU 31.60 DKMS then built and installed successfully for
+      `6.8.0-155-generic`. After the acknowledged driver reboot, verification
+      reported module `7.1.9-2407772.24.04`, one AMD Instinct MI300X VF with
+      native `gfx942`, `/dev/kfd`, and AMD SMI driver `7.1.9.31600000`. The
+      complete ROCm 7.2.3 baseline and packaged AMD RAPIDS environment
+      completed successfully.
+    - A fresh SSH login selected `/opt/rocm-7.2.3/bin` through the project-owned
+      profile block. A completed-state rerun skipped every completed setup and
+      reboot stage while repeating the kernel, driver, device, and path checks.
+      The strict validator passed the complete baseline and packaged gate,
+      including `amd-cupy` 13.5.1, `amd-hipcim` 25.10.0, Numba/TBB, and cuCIM
+      Canny correctness; `pip check` reported no broken requirements. The
+      acceptance probe reported ROCm 7.2.3, HIP `7.2.53211-c2d9476115`, and
+      PyTorch 2.11.0 with ROCm 7.2.
+    - Separate root-handoff and tmux-backed acceptance transcripts were
+      retained outside the repository and their SHA-256 values matched after
+      retrieval. A bounded high-confidence credential-pattern scan found no
+      matches. The exact Droplet was deleted manually and the follow-up lookup
+      returned `404`. This accepts `6.8.0-151.151` as the DevCloud
+      advisory-specific minimum and provides later-ABI compatibility evidence
+      for `6.8.0-155.155`; it does not promise every later GA ABI or promote
+      DevCloud to first-class support. The complete manually coordinated
+      lifecycle from triggered creation through confirmed deletion took
+      approximately 80 to 100 minutes, including the two reboot boundaries,
+      bounded cloud-init investigation, complete setup and validation, evidence
+      retrieval and review, and teardown. This is a planning observation for a
+      comparable acceptance round, not a setup-time or provider-performance
+      guarantee.
 16. Version-stamped AMDGPU DKMS monitoring evidence:
     - On 2026-12-13, the initial manually dispatched security-monitor run at
       reviewed commit `95625233d5a02db9dc366dc73285181f86544ca6` validated
@@ -348,27 +390,17 @@ overlaps its existing bootstrap scope.
       it does not establish kernel-image, module-load, device, provider, or
       ROCm workload compatibility.
     - The same run reported `USN-9173-1` and fixed package version
-      `6.8.0-151.151` as Critical GA `linux` drift above the accepted
+      `6.8.0-151.151` as Critical GA `linux` drift above the then-accepted
       `6.8.0-149.149` floor. The expected failed advisory job reported a manual
       review trigger without preventing the independently provenance-gated
-      DKMS job from running.
+      DKMS job from running. The 2026-12-15 provider acceptance recorded above
+      resolved that trigger; future monitor findings remain manual-review
+      inputs rather than automatic floor changes.
 
 # TODOs
 
 ## Current Focus
 
-### Ubuntu GA Kernel Security and AMDGPU Compatibility
-
-- [ ] Validate the Critical Noble GA `linux` candidate security floor reported
-  by Canonical's USN OVAL data before changing the accepted DevCloud floor:
-    - `USN-9173-1`, issued 2026-11-19, records `6.8.0-151.151` as the fixed GA
-      package version, newer than the currently reviewed `6.8.0-149.149`
-      floor. Canonical's notice explicitly includes the Noble `linux` package,
-      the x86 architecture, and `linux-image-6.8.0-151-generic`, and warns that
-      its ABI change requires third-party modules to be rebuilt. Treat
-      `6.8.0-151.151` as a candidate security floor, not an accepted DevCloud
-      generation, until AMDGPU compatibility and provider behavior are
-      reviewed and accepted.
 ### Supply-Chain Hardening
 
 - [ ] Replace the current Kitware and Intel signing-key streams with controlled
