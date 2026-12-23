@@ -120,6 +120,10 @@ cases while keeping its support and maintenance surface deliberately bounded.
   version or a partial package state before changing Kitware trust or APT
   configuration. A change to the pin is a reviewed environment-generation
   transition.
+- New Python workload environments use Ubuntu's `python3-virtualenv` with
+  seed downloads and periodic seed updates disabled. Setup fetches the
+  exact reviewed pip wheel without redirects, verifies its digest, and
+  installs it offline before pip resolves network requirements.
 - Project-specific ROCm library and runtime selection remains process-scoped:
     - Setup does not add project ROCm paths to system dynamic-loader configuration or run `ldconfig` merely to make them globally visible.
     - Setup does not persist `LD_LIBRARY_PATH`, `ROCM_HOME`, `ROCM_PATH`, `HIP_PATH`, or similar runtime and build-selection variables in shell startup files.
@@ -464,6 +468,19 @@ overlaps its existing bootstrap scope.
       recipe reapplies the hold while the old package and feeds still match,
       and refuses a changed generation through the existing admission checks.
       The simulation did not upgrade a live DevCloud guest.
+19. Version-stamped initial pip bootstrap evidence:
+    - On 2026-12-23, the public Ubuntu 24.04 wheel
+      `python3-pip-whl` `24.0+dfsg-1ubuntu1.3` was older than the Noble fix
+      Canonical lists in [USN-9852-1](https://ubuntu.com/security/notices/USN-9852-1).
+      Setup uses that seed only for offline installation of the reviewed
+      replacement, [pip 26.3.1](https://pypi.org/project/pip/26.3.1/#files).
+      The wheel matched PyPI's digest and its displayed publish attestation
+      for `pypa/pip`.
+    - The extracted Ubuntu `python3-virtualenv` `20.25.0+ds-2` seeded
+      pip 24.0 on Python 3.12. The local wheel installed without an index,
+      and pip 26.3.1 rejected a test HTTPS endpoint until its CA was supplied
+      through a process-scoped OpenSSL CA file. This was a local bootstrap
+      and certificate check.
 
 # TODOs
 
@@ -477,24 +494,11 @@ round.
 
 ### Supply-Chain Hardening
 
-- [ ] Define a bounded Python security-floor mechanism only for demonstrated
-  affected dependencies:
+- [ ] Add a bounded Python security floor when an adopted workload shows a
+  concrete affected dependency:
     - Use constraints when the rule is "if this transitive package is present,
       it must meet this floor" rather than adding an artificial direct
       requirement.
-    - Account separately for the initial pip process that creates or upgrades
-      the environment; a later constraints file cannot retroactively secure
-      that process.
-    - On Ubuntu 24.04, decide between two bounded initial-pip trust paths:
-        - retain the APT-provided `python3-virtualenv` and seed pip, explicitly
-          opt the initial pip 24.0 network operation into `truststore`, and
-          verify that it uses the system CA store as intended; or
-        - install an exact reviewed newer pip wheel from controlled local
-          storage after verifying its source, filename, and repository-recorded
-          digest, before allowing that pip process to access the network.
-    - Record `python3-virtualenv` as an APT-managed project requirement only if
-      the selected path proves the required system-CA behavior. Do not infer
-      that behavior merely from APT ownership of the environment-creation tool.
     - Do not introduce `--break-system-packages`, `--no-deps`, a vendored wheel
       collection, or a general vulnerability resolver to implement this work.
 

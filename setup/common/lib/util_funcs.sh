@@ -843,6 +843,37 @@ ensure_github_fastfetch() (
                                         sponge "${_fastfetch_config_dir}/config.jsonc"
 )
 
+# Usage: create_virtualenv_with_verified_pip <virtualenv_directory>
+# Returns: 0 after installing the reviewed pip wheel offline in the new environment.
+create_virtualenv_with_verified_pip() (
+    local _wheel_name="${PIP_BOOTSTRAP_WHEEL_URL##*/}"
+    if ! _pip_download_dir="$(mktemp --directory --tmpdir pip-bootstrap.XXXXXX)"; then
+        echo "ERROR: unable to create temporary storage for the pip bootstrap wheel!" >&2
+        return 1
+    fi
+    readonly _pip_download_dir
+    trap 'rm --recursive --force -- "${_pip_download_dir}"' EXIT
+
+    local _wheel_path="${_pip_download_dir}/${_wheel_name}"
+    local _http_status
+    if ! _http_status="$(curl --disable --silent --show-error --fail --proto '=https' \
+        --max-time 30 --output "${_wheel_path}" --write-out '%{http_code}' "${PIP_BOOTSTRAP_WHEEL_URL}")" ||
+        [ "${_http_status}" != 200 ]; then
+        echo "ERROR: unable to fetch the pinned pip wheel without redirects!" >&2
+        return 1
+    fi
+    if ! printf '%s  %s\n' "${PIP_BOOTSTRAP_WHEEL_SHA256}" "${_wheel_name}" |
+        (cd -- "${_pip_download_dir}" && sha256sum --check --status); then
+        echo "ERROR: pip bootstrap wheel digest differs from the reviewed artifact!" >&2
+        return 1
+    fi
+    if ! virtualenv --no-download --no-periodic-update "$1"; then
+        return 1
+    fi
+    PIP_CONFIG_FILE=/dev/null "$1/bin/python" -I -m pip --isolated \
+        --disable-pip-version-check install --no-index --no-cache-dir --force-reinstall "${_wheel_path}"
+)
+
 # Install base deep learning projects' required packages into a virtualenv
 # Usage: ensure_base_dl_virtualenv <deep_learning_virtenv_dirpath> <rocm_ver_string> \
 #            <torch_specific_requirements_txt_path> <non_torch_requirements_txt_path> \
@@ -850,11 +881,10 @@ ensure_github_fastfetch() (
 ensure_base_dl_virtualenv() {
 
     test -d "$1" && guarded_rm_rf "$1"
-    virtualenv "$1"
+    create_virtualenv_with_verified_pip "$1" || return 1
     # Parameterized source since this function encapsulate setup logic invariants
     # shellcheck disable=SC1090,SC1091
     . "$1/bin/activate"
-    pip install --upgrade pip
     pip install --requirement "$3" --index-url "https://download.pytorch.org/whl/rocm$2"
     pip install "torchcodec==$5" --index-url="https://download.pytorch.org/whl/cpu"
     pip install --requirement "$4"
@@ -904,11 +934,10 @@ ensure_gpu_arr_virtualenv() {
         exit 1
     fi
     test -d "$1" && guarded_rm_rf "$1"
-    virtualenv "$1"
+    create_virtualenv_with_verified_pip "$1" || return 1
     # Parameterized source since this function encapsulate setup logic invariants
     # shellcheck disable=SC1090,SC1091
     . "$1/bin/activate"
-    pip install --upgrade pip
     pip install --requirement "$3"
     test -d "$2" && guarded_rm_rf "$2"
     if ! clone_pinned_git_source https://github.com/cupy/cupy.git "$4" "$2" ||

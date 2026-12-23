@@ -57,8 +57,8 @@ printf '%s\n' \
     'set -euo pipefail' \
     'mkdir --parents "${1}/bin"' \
     'printf "%s\n" "# Test activation fixture." > "${1}/bin/activate"' \
-    'printf "virtualenv|%s\n" "${1}" >> "${TEST_CALL_LOG}"' \
-    > "${TEST_BIN_DIR}/virtualenv"
+    'printf "verified-pip-venv|%s\n" "${1}" >> "${TEST_CALL_LOG}"' \
+    > "${TEST_BIN_DIR}/create_virtualenv_with_verified_pip"
 # shellcheck disable=SC2016
 printf '%s\n' \
     '#!/bin/bash' \
@@ -70,7 +70,7 @@ printf '%s\n' \
     'printf "|%s" "$@" >> "${TEST_CALL_LOG}"' \
     'printf "\n" >> "${TEST_CALL_LOG}"' \
     > "${TEST_BIN_DIR}/pip"
-chmod +x "${TEST_BIN_DIR}/python3" "${TEST_BIN_DIR}/virtualenv" \
+chmod +x "${TEST_BIN_DIR}/python3" "${TEST_BIN_DIR}/create_virtualenv_with_verified_pip" \
     "${TEST_BIN_DIR}/pip"
 export PATH="${TEST_BIN_DIR}:${PATH}"
 
@@ -106,7 +106,7 @@ guarded_rm_rf() {
     _cupy_wheel="${_calls[0]#wheel|}"
     _hipcim_wheel="${_calls[1]#wheel|}"
     _expected_calls="wheel|${_cupy_wheel}"$'\n'"wheel|${_hipcim_wheel}"$'\n'
-    _expected_calls+="virtualenv|${TEST_ENV_DIR}"$'\n'"pip|install|--upgrade|pip"$'\n'
+    _expected_calls+="verified-pip-venv|${TEST_ENV_DIR}"$'\n'
     _expected_calls+="pip|install|--requirement|${TEST_REQUIREMENTS}|${_cupy_wheel}|${_hipcim_wheel}"$'\n'"pip|check"
     if [[ "${_cupy_wheel}" != "${TEST_TMP_DIR}"/amd-devcloud-wheels.*/"${AMD_DEVCLOUD_CUPY_WHEEL_URL##*/}" ||
         "${_hipcim_wheel}" != "${_cupy_wheel%/*}/${AMD_DEVCLOUD_HIPCIM_WHEEL_URL##*/}" ]] ||

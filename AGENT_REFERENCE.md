@@ -219,6 +219,12 @@ package-manager bypasses. When a reviewed security floor applies only if a
 transitive package is present, prefer a constraints input over making that
 package an artificial direct workload requirement; do not create a general
 security constraints file without concrete affected packages and versions.
+Create new Ubuntu workload environments with the APT-managed
+`python3-virtualenv` tool, with seed downloads and periodic seed updates
+disabled. Fetch the reviewed pip wheel from its pinned HTTPS URL without
+redirects and verify its SHA-256. Use the seed pip only to install those
+local bytes offline, then use the installed pip for network-backed workload
+resolution with system CA support. Review the wheel pin when updating pip.
 Do not use `--no-deps`, manually mirror transitive requirements, or otherwise
 custom-resolve an environment merely to make package sources or versions look
 more explicit. An exception requires a reviewed concrete defect such as a known
@@ -861,6 +867,13 @@ when their context explains the difference.
   variable file; function-private constants and working state remain private
   to their implementation. Do not split one feature's public constants between
   its variable and function files.
+- Keep release and artifact inputs expected to change during routine updates
+  in the owning variable file or the manifest already used by that consumer.
+  Group the applicable version or release label, exact artifact URL, and
+  digest or key identity with enough upstream context to review the next
+  update. Keep verification, installation, and failure handling in the
+  consuming logic. For an opaque file URL, record the upstream release or
+  index used to discover it and use the published URL as supplied.
 - Provider-specific configuration constants that are used across scripts or
   expected to change with a provider image, platform generation, or supported
   recipe belong in `setup/<provider>/lib/<provider>_vars.sh`, unless an

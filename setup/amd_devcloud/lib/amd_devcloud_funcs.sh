@@ -899,11 +899,12 @@ install_amd_devcloud_packaged_rapids_environment() (
     if [ -e "${_virtualenv_dir}" ] || [ -L "${_virtualenv_dir}" ]; then
         guarded_rm_rf "${_virtualenv_dir}"
     fi
-    virtualenv "${_virtualenv_dir}"
+    if ! create_virtualenv_with_verified_pip "${_virtualenv_dir}"; then
+        return 1
+    fi
     # Intentional variable path sourcing; the subshell keeps activation local.
     # shellcheck disable=SC1090,SC1091
     . "${_virtualenv_dir}/bin/activate"
-    pip install --upgrade pip
     pip install --requirement "${_requirements_file}" \
         "${_amd_wheel_dir}/${AMD_DEVCLOUD_CUPY_WHEEL_URL##*/}" \
         "${_amd_wheel_dir}/${AMD_DEVCLOUD_HIPCIM_WHEEL_URL##*/}"

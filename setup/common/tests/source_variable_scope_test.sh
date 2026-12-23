@@ -25,6 +25,8 @@ readonly -a SETUP_SOURCE_VARIABLES=(
     TORCHCODEC_PIN_VER
     COMFYUI_UPSTREAM_COMMIT
     CUPY_UPSTREAM_COMMIT
+    PIP_BOOTSTRAP_WHEEL_URL
+    PIP_BOOTSTRAP_WHEEL_SHA256
     ONEAPI_TBB_PIN_VER
     ONEAPI_TCM_PIN_VER
     CMAKE_APT_PIN_VER
@@ -84,6 +86,8 @@ assert_not_exported() {
     export CURR_HOME_DIR="/ambient/home"
     export DEEP_LEARN_VIRTENV_DIR="/ambient/deep-learning"
     export CMAKE_APT_PIN_VER="ambient-version"
+    export PIP_BOOTSTRAP_WHEEL_URL="https://example.invalid/ambient.whl"
+    export PIP_BOOTSTRAP_WHEEL_SHA256="ambient-digest"
 
     cd "${REPO_ROOT}/setup/amd_devcloud/bin"
     # shellcheck source=../lib/shared_vars.sh
@@ -91,6 +95,8 @@ assert_not_exported() {
 
     [ "${DEEP_LEARN_VIRTENV_DIR}" = "${CURR_HOME_DIR}/deep_learn_pyenv" ]
     [ "${CMAKE_APT_PIN_VER}" = "4.4.2-0kitware1ubuntu24.04.1" ]
+    [[ "${PIP_BOOTSTRAP_WHEEL_URL}" == https://files.pythonhosted.org/packages/*/pip-*-py3-none-any.whl ]]
+    [[ "${PIP_BOOTSTRAP_WHEEL_SHA256}" =~ ^[a-f0-9]{64}$ ]]
     assert_not_exported "${SETUP_SOURCE_VARIABLES[@]}"
 )
 

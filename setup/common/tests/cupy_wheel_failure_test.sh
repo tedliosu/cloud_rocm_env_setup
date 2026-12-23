@@ -28,7 +28,7 @@ cd "${SCRIPT_DIR}"
 # shellcheck source=../lib/util_funcs.sh
 . "../lib/util_funcs.sh"
 
-virtualenv() {
+create_virtualenv_with_verified_pip() {
     mkdir --parents "$1/bin"
     printf '%s\n' 'deactivate() { :; }' > "$1/bin/activate"
 }
