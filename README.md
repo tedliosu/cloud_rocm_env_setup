@@ -130,6 +130,9 @@ cases while keeping its support and maintenance surface deliberately bounded.
   service, or guarantee that canonical upstreams, release systems, runners, or
   published artifacts cannot be compromised. HTTPS and repository-recorded
   hashes provide bounded evidence, not absolute provenance.
+- Managing user-wide Git configuration or enforcing provenance across entire
+  upstream build graphs. Source checks focus on specific inputs used by the
+  repository's own setup and smoke paths.
 - Expansion to entirely new cloud providers, GPU-platform families, or workload categories is currently frozen while the existing baseline is completed and stabilized. The already-planned experimental AMD DevCloud path remains in scope.
 - Acting as a general unofficial ROCm platform-enablement layer:
     - Narrow unsupported-platform experiments may be used for concrete diagnostics, upstream bug reproduction, or explicitly approved compatibility investigations.
@@ -408,6 +411,31 @@ overlaps its existing bootstrap scope.
       DKMS job from running. The 2026-12-15 provider acceptance recorded above
       resolved that trigger; future monitor findings remain manual-review
       inputs rather than automatic floor changes.
+17. Version-stamped source checkout audit:
+    - On 2026-12-23, the configured tags resolved to
+      [CuPy `v14.1.1`](https://github.com/cupy/cupy/commit/2c7c8a5d8b85fbc676012f5f03f05dd18d6469db)
+      at `2c7c8a5d8b85fbc676012f5f03f05dd18d6469db`,
+      [ComfyUI `v0.19.0`](https://github.com/Comfy-Org/ComfyUI/commit/acd718598eca0b944a1a7a82072a9dec40d3d4f7)
+      at `acd718598eca0b944a1a7a82072a9dec40d3d4f7`, and
+      [Triton `v3.6.0`](https://github.com/triton-lang/triton/commit/7c56a5e40f7fd928dfd5c72902d5def0097db73a)
+      at `7c56a5e40f7fd928dfd5c72902d5def0097db73a`. These are candidate
+      commit pins for the existing tags.
+    - The CuPy tree pins four submodules from `NVIDIA/cccl`,
+      `NVIDIA/jitify`, `dmlc/dlpack`, and `scipy/xsf`. The four pinned
+      submodule trees contain no nested Git submodules. The inspected
+      ComfyUI, Triton, hipCollections, and ROCmDS-cmake trees contain no
+      Git submodules.
+    - The existing ROCmDS-cmake commit
+      `3d18139480d28a77ea0b2e5980f2d2317a114a91` is available at
+      [`AMD-Ecosystem/ROCmDS-cmake`](https://github.com/AMD-Ecosystem/ROCmDS-cmake/commit/3d18139480d28a77ea0b2e5980f2d2317a114a91).
+      GitHub redirects the old `ROCm-DS` repository URL there.
+    - The hipCollections validator supplies the local ROCmDS-cmake checkout.
+      That still leaves build-time inputs through CPM, including CPM.cmake
+      itself and libhipcxx. The existing patch pins the libhipcxx commit,
+      while the upstream CMake source can select its repository owner
+      through `RAPIDS_CMAKE_ROCM_ORG`. Upstream ROCmDS-cmake can load
+      CPM.cmake from a cache or download it. This audit inspected source
+      metadata and CMake files. It did not run a provider build.
 
 # TODOs
 
@@ -421,10 +449,16 @@ round.
 
 ### Supply-Chain Hardening
 
-- [ ] Audit source clones and recursive submodules for exact host, owner,
-  repository, and immutable-ref contracts where reproducibility warrants them.
-  Keep this bounded to current dependencies; do not adopt vendoring or a
-  general dependency framework by default.
+- [ ] Enforce the reviewed repository and revision for the current source
+  checkouts, using the [source checkout audit](#additional-notes):
+    - Review the candidate commits for CuPy, ComfyUI, and Triton and verify
+      the checkout against the selected commit before building or running
+      upstream code.
+    - Use the exact reviewed repository URLs, including the confirmed
+      canonical ROCmDS-cmake repository with its existing commit.
+    - Verify CuPy's recorded submodule sources before fetching them and keep
+      their parent-pinned commits. Drop unnecessary recursive submodule
+      updates for the pinned trees without submodules.
 - [ ] Make the pinned CMake stage handle existing state intentionally:
     - Skip when the installed CMake version exactly matches the selected pin.
     - Refuse a different installed version with a clear diagnostic instead of
@@ -519,6 +553,16 @@ round.
   commands. Verify that FRESH applies the TCP/22 rule and default policies in
   the reviewed order before enabling UFW. Keep the existing classifier tests
   and follow the [UFW safety contract](AGENT_REFERENCE.md#ufw-safety-contract).
+
+### Deferred Source Verification Investigations
+
+- [ ] Assess effective Git URLs when configuration rewrites or server
+  redirects affect the repository's own clone commands. Keep any enforcement
+  scoped to those commands and their reviewed repositories.
+- [ ] Trace which CPM and libhipcxx inputs the pinned hipCollections smoke
+  actually fetches or loads. Record their effective origins, revisions, and
+  existing integrity checks before deciding whether any additional
+  enforcement is warranted. Preserve the reviewed libhipcxx commit pin.
 
 ### Deferred Experimental DevCloud Extensions
 
