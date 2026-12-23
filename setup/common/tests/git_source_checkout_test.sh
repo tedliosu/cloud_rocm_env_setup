@@ -3,6 +3,8 @@
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
+# shellcheck source=../lib/shared_vars.sh
+. "../lib/shared_vars.sh"
 # shellcheck source=../lib/util_funcs.sh
 . "../lib/util_funcs.sh"
 

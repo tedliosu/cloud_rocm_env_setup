@@ -118,6 +118,7 @@ readonly AMD_DEVCLOUD_ROCM_USERLAND_STAGE_NAME="install_amd_devcloud_rocm_userla
 readonly AMD_DEVCLOUD_PACKAGED_RAPIDS_STAGE_NAME="install_amd_devcloud_packaged_rapids_environment"
 
 # Direct Python 3.12 wheels from the reviewed AMD ROCm 7.2.0 package index.
+readonly AMD_DEVCLOUD_PACKAGED_RAPIDS_PYTHON_VERSION="3.12"
 readonly AMD_DEVCLOUD_CUPY_WHEEL_URL="https://pypi.amd.com/rocm-7.2.0/packages/amd-cupy/amd_cupy-13.5.1-cp312-cp312-manylinux_2_28_x86_64.whl"
 readonly AMD_DEVCLOUD_CUPY_WHEEL_SHA256="aa2128290c1597a61e20e4bfbb5ebd5327d21a60680a70b90b2235423957e27a"
 readonly AMD_DEVCLOUD_HIPCIM_WHEEL_URL="https://pypi.amd.com/rocm-7.2.0/packages/amd-hipcim/amd_hipcim-25.10.0-cp312-cp312-linux_x86_64.whl"

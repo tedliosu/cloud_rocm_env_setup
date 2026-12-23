@@ -4,6 +4,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(dirname "${BASH_SOURCE[0]}")"
 cd "${SCRIPT_DIR}"
+# shellcheck source=../lib/shared_vars.sh
+. "../lib/shared_vars.sh"
 # shellcheck source=../lib/util_funcs.sh
 . "../lib/util_funcs.sh"
 
@@ -57,6 +59,16 @@ gpg() {
     return 64
 }
 
+sha256sum() {
+    local _record
+    if [ "$*" != "--check --status" ] || ! IFS= read -r _record ||
+        [ "${_record}" != "${TEST_KEY_SHA256}  archive.asc" ]; then
+        printf '%s\n' 'unexpected digest check' >> "${TEST_EVENTS}"
+        return 64
+    fi
+    command sha256sum "$@" <<< "${_record}"
+}
+
 sudo() {
     printf '%s\n' sudo >> "${TEST_EVENTS}"
     return 64
@@ -90,9 +102,11 @@ expect_rejected_signing_key() {
     done
 }
 
-TEST_KEY_URL="https://apt.kitware.com/keys/kitware-archive-latest.asc"
+TEST_KEY_URL="${KITWARE_APT_KEY_URL}"
+TEST_KEY_SHA256="${KITWARE_APT_KEY_SHA256}"
 expect_rejected_signing_key Kitware ensure_pinned_cmake noble unused-pin
-TEST_KEY_URL="https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB"
+TEST_KEY_URL="${INTEL_ONEAPI_APT_KEY_URL}"
+TEST_KEY_SHA256="${INTEL_ONEAPI_APT_KEY_SHA256}"
 expect_rejected_signing_key Intel ensure_oneapi_tbb_libs 2023.0
 
 echo "PASSED Kitware and Intel APT signing-key rejection tests!"

@@ -29,7 +29,7 @@ trap cleanup EXIT
 
 mkdir "${TEST_BIN_DIR}"
 touch "${TEST_REQUIREMENTS}"
-export TEST_CALL_LOG TEST_PYTHON_VERSION="3.12"
+export TEST_CALL_LOG
 
 grep --fixed-strings --line-regexp --quiet -- \
     '--index-url https://pypi.org/simple/' \
@@ -78,6 +78,15 @@ export PATH="${TEST_BIN_DIR}:${PATH}"
 . "${SCRIPT_DIR}/../lib/amd_devcloud_vars.sh"
 # shellcheck source=../lib/amd_devcloud_funcs.sh
 . "${SCRIPT_DIR}/../lib/amd_devcloud_funcs.sh"
+
+export TEST_PYTHON_VERSION="${AMD_DEVCLOUD_PACKAGED_RAPIDS_PYTHON_VERSION}"
+_python_tag="cp${TEST_PYTHON_VERSION//./}"
+for _wheel_url in "${AMD_DEVCLOUD_CUPY_WHEEL_URL}" "${AMD_DEVCLOUD_HIPCIM_WHEEL_URL}"; do
+    if [[ "${_wheel_url##*/}" != *"-${_python_tag}-${_python_tag}-"*.whl ]]; then
+        echo "FAILED: pinned AMD wheel does not match the required Python ABI!" >&2
+        exit 1
+    fi
+done
 
 guarded_rm_rf() {
     [ "$#" -eq 1 ] && [ "$1" = "${TEST_ENV_DIR}" ] || return 1
@@ -155,11 +164,11 @@ fi
 _amd_devcloud_fetch_verified_wheel "${AMD_DEVCLOUD_CUPY_WHEEL_URL}" \
     "${_fixture_sha256%% *}" "${TEST_TMP_DIR}"
 
-TEST_PYTHON_VERSION="3.11"
+TEST_PYTHON_VERSION="0.0"
 export TEST_PYTHON_VERSION
 if install_amd_devcloud_packaged_rapids_environment \
     "${TEST_TMP_DIR}/wrong_python" "${TEST_REQUIREMENTS}" >/dev/null 2>&1; then
-    echo "FAILED: packaged AMD RAPIDS setup accepted Python 3.11!" >&2
+    echo "FAILED: packaged AMD RAPIDS setup accepted the wrong Python version!" >&2
     exit 1
 fi
 [ ! -e "${TEST_TMP_DIR}/wrong_python" ]

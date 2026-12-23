@@ -25,11 +25,17 @@ readonly -a SETUP_SOURCE_VARIABLES=(
     TORCHCODEC_PIN_VER
     COMFYUI_UPSTREAM_COMMIT
     CUPY_UPSTREAM_COMMIT
+    CUPY_UPSTREAM_SUBMODULE_CONFIG
+    CUPY_UPSTREAM_SUBMODULE_PATHS
     PIP_BOOTSTRAP_WHEEL_URL
     PIP_BOOTSTRAP_WHEEL_SHA256
     ONEAPI_TBB_PIN_VER
     ONEAPI_TCM_PIN_VER
     CMAKE_APT_PIN_VER
+    KITWARE_APT_KEY_URL
+    KITWARE_APT_KEY_SHA256
+    INTEL_ONEAPI_APT_KEY_URL
+    INTEL_ONEAPI_APT_KEY_SHA256
 )
 readonly -a VALIDATION_SOURCE_VARIABLES=(
     TRITON_REPO_LOCAL_DIRNAME
@@ -88,6 +94,10 @@ assert_not_exported() {
     export CMAKE_APT_PIN_VER="ambient-version"
     export PIP_BOOTSTRAP_WHEEL_URL="https://example.invalid/ambient.whl"
     export PIP_BOOTSTRAP_WHEEL_SHA256="ambient-digest"
+    export KITWARE_APT_KEY_URL="https://example.invalid/kitware.asc"
+    export KITWARE_APT_KEY_SHA256="ambient-digest"
+    export INTEL_ONEAPI_APT_KEY_URL="https://example.invalid/intel.pub"
+    export INTEL_ONEAPI_APT_KEY_SHA256="ambient-digest"
 
     cd "${REPO_ROOT}/setup/amd_devcloud/bin"
     # shellcheck source=../lib/shared_vars.sh
@@ -97,6 +107,10 @@ assert_not_exported() {
     [ "${CMAKE_APT_PIN_VER}" = "4.4.2-0kitware1ubuntu24.04.1" ]
     [[ "${PIP_BOOTSTRAP_WHEEL_URL}" == https://files.pythonhosted.org/packages/*/pip-*-py3-none-any.whl ]]
     [[ "${PIP_BOOTSTRAP_WHEEL_SHA256}" =~ ^[a-f0-9]{64}$ ]]
+    [[ "${KITWARE_APT_KEY_URL}" == https://apt.kitware.com/* ]]
+    [[ "${KITWARE_APT_KEY_SHA256}" =~ ^[a-f0-9]{64}$ ]]
+    [[ "${INTEL_ONEAPI_APT_KEY_URL}" == https://apt.repos.intel.com/* ]]
+    [[ "${INTEL_ONEAPI_APT_KEY_SHA256}" =~ ^[a-f0-9]{64}$ ]]
     assert_not_exported "${SETUP_SOURCE_VARIABLES[@]}"
 )
 

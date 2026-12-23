@@ -719,10 +719,6 @@ ensure_pinned_cmake() {
         fi
     fi
 
-    local _kitware_key_url="https://apt.kitware.com/keys/kitware-archive-latest.asc"
-    # Exact artifact inspected against Kitware's published primary fingerprint
-    # 4DBEBE3EEC96E7B8C6EC5BE99E92FDC6C5B9BA75.
-    local _kitware_key_sha256="801bc629e356c3c96f184351272914222ce427777400fa7d1baed3ab180b3e3b"
     _kitware_test_file="/usr/share/doc/kitware-archive-keyring/copyright"
     _kitware_signing_file="/usr/share/keyrings/kitware-archive-keyring.gpg"
     _signed_by_str="[signed-by=${_kitware_signing_file}]"
@@ -732,8 +728,8 @@ ensure_pinned_cmake() {
     dpkg --status ${_prereq_pkgs} >/dev/null 2>&1 || \
         sudo --set-home apt-get install --assume-yes ${_prereq_pkgs}
     if ! test -f "${_kitware_test_file}" &&
-        ! _install_verified_apt_key Kitware "${_kitware_key_url}" \
-            "${_kitware_key_sha256}" "${_kitware_signing_file}"; then
+        ! _install_verified_apt_key Kitware "${KITWARE_APT_KEY_URL}" \
+            "${KITWARE_APT_KEY_SHA256}" "${_kitware_signing_file}"; then
         return 1
     fi
     echo "deb ${_signed_by_str} https://apt.kitware.com/ubuntu/ $1 main" |
@@ -749,10 +745,6 @@ ensure_pinned_cmake() {
 # Usage: ensure_oneapi_tbb_libs <oneapi_tbb_version>
 ensure_oneapi_tbb_libs() {
 
-    local _oneapi_key_url="https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB"
-    # Bundle from Intel's oneAPI APT guide. Its active key
-    # E9BF0AFC46D6E8B7DA5882F1BAC6F0C353D04109 verified the 2026-12-21 InRelease.
-    local _oneapi_key_sha256="db932ba032a71f732dc415eef5f4f185fc7ae768487d7a357bc2772746b6c48c"
     _oneapi_signing_file="/usr/share/keyrings/oneapi-archive-keyring.gpg"
     _signed_by_str_oneapi="[signed-by=${_oneapi_signing_file}]"
     _prereq_pkgs="ca-certificates gpg wget"
@@ -760,8 +752,8 @@ ensure_oneapi_tbb_libs() {
     # shellcheck disable=SC2086
     dpkg --status ${_prereq_pkgs} >/dev/null 2>&1 || \
         sudo --set-home apt-get install --assume-yes ${_prereq_pkgs}
-    if ! _install_verified_apt_key Intel "${_oneapi_key_url}" \
-        "${_oneapi_key_sha256}" "${_oneapi_signing_file}"; then
+    if ! _install_verified_apt_key Intel "${INTEL_ONEAPI_APT_KEY_URL}" \
+        "${INTEL_ONEAPI_APT_KEY_SHA256}" "${_oneapi_signing_file}"; then
         return 1
     fi
     echo "deb ${_signed_by_str_oneapi} https://apt.repos.intel.com/oneapi all main" | \
@@ -896,25 +888,16 @@ ensure_base_dl_virtualenv() {
 # Returns: 0 after checking the submodule sources and checking out their gitlinks.
 _update_pinned_cupy_submodules() {
     local _submodules
-    local _expected_submodules
-    _expected_submodules='submodule.third_party/cccl.path third_party/cccl
-submodule.third_party/cccl.url https://github.com/NVIDIA/cccl.git
-submodule.third_party/jitify.path third_party/jitify
-submodule.third_party/jitify.url https://github.com/NVIDIA/jitify.git
-submodule.third_party/dlpack.path third_party/dlpack
-submodule.third_party/dlpack.url https://github.com/dmlc/dlpack.git
-submodule.third_party/xsf.path third_party/xsf
-submodule.third_party/xsf.url https://github.com/scipy/xsf.git'
     if ! _submodules="$(git -C "$1" config --file .gitmodules --get-regexp '^submodule\.')"; then
         echo "ERROR: unable to read the reviewed CuPy submodule configuration!" >&2
         return 1
     fi
-    if [ "${_submodules}" != "${_expected_submodules}" ]; then
+    if [ "${_submodules}" != "${CUPY_UPSTREAM_SUBMODULE_CONFIG}" ]; then
         echo "ERROR: CuPy submodule paths or sources differ from the reviewed checkout!" >&2
         return 1
     fi
     git -C "$1" -c http.followRedirects=false submodule update --init --checkout -- \
-        third_party/cccl third_party/jitify third_party/dlpack third_party/xsf
+        "${CUPY_UPSTREAM_SUBMODULE_PATHS[@]}"
 }
 
 # Install GPGPU python arrays projects' required packages into a virtualenv

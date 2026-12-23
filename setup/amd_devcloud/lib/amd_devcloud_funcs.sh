@@ -572,7 +572,9 @@ _amd_devcloud_running_ga_kernel_package_state() {
             ;;
         *)
             echo "ERROR: running DevCloud kernel is outside the reviewed" >&2
-            echo "    Ubuntu Noble GA 6.8.0 generic stream: ${_kernel_release}" >&2
+            echo "    ${AMD_DEVCLOUD_EXPECTED_DISTRO_NAME} ${AMD_DEVCLOUD_EXPECTED_DISTRO_CODENAME^} GA" \
+                "${AMD_DEVCLOUD_EXPECTED_GA_KERNEL_RELEASE_PREFIX%-}" \
+                "${AMD_DEVCLOUD_EXPECTED_GA_KERNEL_RELEASE_SUFFIX#-} stream: ${_kernel_release}" >&2
             return 1
             ;;
     esac
@@ -876,8 +878,8 @@ install_amd_devcloud_packaged_rapids_environment() (
     fi
     if ! _python_version="$(python3 -c \
         'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')" ||
-        [ "${_python_version}" != "3.12" ]; then
-        echo "ERROR: packaged AMD RAPIDS setup requires Python 3.12;" >&2
+        [ "${_python_version}" != "${AMD_DEVCLOUD_PACKAGED_RAPIDS_PYTHON_VERSION}" ]; then
+        echo "ERROR: packaged AMD RAPIDS setup requires Python ${AMD_DEVCLOUD_PACKAGED_RAPIDS_PYTHON_VERSION};" >&2
         echo "    observed '${_python_version:-unknown}'!" >&2
         return 1
     fi

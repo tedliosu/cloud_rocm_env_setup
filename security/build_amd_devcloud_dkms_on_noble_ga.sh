@@ -125,10 +125,12 @@ if [ "${_candidate_version}" != "${AMD_DEVCLOUD_AMDGPU_DKMS_PACKAGE_VERSION}" ];
     echo "    Candidate: ${_candidate_version}" >&2
     exit 1
 fi
-if [[ ${_candidate_policy} != \
-    *"https://repo.radeon.com/amdgpu/31.60/ubuntu noble/main"* ]]; then
+# APT policy renders the reviewed repository as URI followed by suite/component.
+read -r _ _ _driver_uri _driver_suite _driver_component \
+    <<< "${AMD_DEVCLOUD_AMDGPU_REPOSITORY_LINE}"
+if [[ ${_candidate_policy} != *"${_driver_uri} ${_driver_suite}/${_driver_component}"* ]]; then
     echo "ERROR: exact AMDGPU DKMS candidate is not attributed to the" >&2
-    echo "    reviewed 31.60 Noble package source!" >&2
+    echo "    reviewed ${AMD_DEVCLOUD_DRIVER_COMPATIBILITY_FAMILY%.x} ${_driver_suite^} package source!" >&2
     exit 1
 fi
 
@@ -142,7 +144,7 @@ if [ "${#_target_header_packages[@]}" -ne 1 ]; then
 fi
 _target_header_package="${_target_header_packages[0]}"
 case ${_target_header_package} in
-    linux-headers-6.8.0-*-generic) ;;
+    "linux-headers-${AMD_DEVCLOUD_EXPECTED_GA_KERNEL_RELEASE_PREFIX}"*"${AMD_DEVCLOUD_EXPECTED_GA_KERNEL_RELEASE_SUFFIX}") ;;
     *)
         echo "ERROR: resolved header is outside the Noble GA generic stream:" >&2
         echo "    ${_target_header_package}" >&2

@@ -34,6 +34,21 @@ readonly POST_COMFYUI_PIP_FREEZE_RECS="${LOGS_DIR_RELPATH}/after_comfyui.deep_le
 readonly TORCHCODEC_PIN_VER="0.11.0"
 readonly COMFYUI_UPSTREAM_COMMIT="acd718598eca0b944a1a7a82072a9dec40d3d4f7" # v0.19.0
 readonly CUPY_UPSTREAM_COMMIT="2c7c8a5d8b85fbc676012f5f03f05dd18d6469db" # v14.1.1
+# Review both lists against .gitmodules when updating the CuPy commit.
+readonly CUPY_UPSTREAM_SUBMODULE_CONFIG='submodule.third_party/cccl.path third_party/cccl
+submodule.third_party/cccl.url https://github.com/NVIDIA/cccl.git
+submodule.third_party/jitify.path third_party/jitify
+submodule.third_party/jitify.url https://github.com/NVIDIA/jitify.git
+submodule.third_party/dlpack.path third_party/dlpack
+submodule.third_party/dlpack.url https://github.com/dmlc/dlpack.git
+submodule.third_party/xsf.path third_party/xsf
+submodule.third_party/xsf.url https://github.com/scipy/xsf.git'
+readonly -a CUPY_UPSTREAM_SUBMODULE_PATHS=(
+    third_party/cccl
+    third_party/jitify
+    third_party/dlpack
+    third_party/xsf
+)
 
 # pip 26.3.1 wheel URL from https://pypi.org/project/pip/26.3.1/#files.
 # Its PyPI publish attestation identifies pypa/pip at commit
@@ -48,6 +63,16 @@ readonly ONEAPI_TCM_PIN_VER="1.5"
 #     to provider variables if their OS generations or CMake requirements split.
 readonly CMAKE_APT_PIN_VER="4.4.2-0kitware1ubuntu24.04.1"
 
+# Exact artifact inspected against Kitware's published primary fingerprint
+# 4DBEBE3EEC96E7B8C6EC5BE99E92FDC6C5B9BA75.
+readonly KITWARE_APT_KEY_URL="https://apt.kitware.com/keys/kitware-archive-latest.asc"
+readonly KITWARE_APT_KEY_SHA256="801bc629e356c3c96f184351272914222ce427777400fa7d1baed3ab180b3e3b"
+
+# Bundle from Intel's oneAPI APT guide. Its active key
+# E9BF0AFC46D6E8B7DA5882F1BAC6F0C353D04109 verified the 2026-12-21 InRelease.
+readonly INTEL_ONEAPI_APT_KEY_URL="https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB"
+readonly INTEL_ONEAPI_APT_KEY_SHA256="db932ba032a71f732dc415eef5f4f185fc7ae768487d7a357bc2772746b6c48c"
+
 # Entry scripts consume these as sourced shell values and pass selected values
 #     explicitly. Clear any inherited export attributes so they do not leak to
 #     unrelated child processes.
@@ -59,5 +84,8 @@ export -n APT_ONLY_REQS_TXT_RELPATH TORCH_ONLY_REQS_TXT_RELPATH
 export -n NON_TORCH_REQS_TXT_RELPATH GPU_ARR_REQS_TXT_RELPATH
 export -n PRE_COMFYUI_PIP_FREEZE_RECS POST_COMFYUI_PIP_FREEZE_RECS
 export -n TORCHCODEC_PIN_VER COMFYUI_UPSTREAM_COMMIT CUPY_UPSTREAM_COMMIT
+export -n CUPY_UPSTREAM_SUBMODULE_CONFIG CUPY_UPSTREAM_SUBMODULE_PATHS
 export -n PIP_BOOTSTRAP_WHEEL_URL PIP_BOOTSTRAP_WHEEL_SHA256
 export -n ONEAPI_TBB_PIN_VER ONEAPI_TCM_PIN_VER CMAKE_APT_PIN_VER
+export -n KITWARE_APT_KEY_URL KITWARE_APT_KEY_SHA256
+export -n INTEL_ONEAPI_APT_KEY_URL INTEL_ONEAPI_APT_KEY_SHA256
