@@ -27,6 +27,16 @@ dpkg() {
     [ "$*" = "--status ca-certificates gpg wget" ]
 }
 
+# The missing-CMake scenario reaches the Kitware signing-key bootstrap.
+dpkg-query() {
+    # Keep these field names literal for dpkg-query.
+    # shellcheck disable=SC2016
+    [ "$#" -eq 3 ] && [ "$1" = --show ] &&
+        [ "$2" = '--showformat=${db:Status-Status}\t${db:Status-Eflag}\t${Version}\n' ] &&
+        [ "$3" = cmake ] || return 64
+    return 1
+}
+
 wget() {
     printf '%s\n' wget >> "${TEST_EVENTS}"
     if [ "$#" -ne 7 ] ||

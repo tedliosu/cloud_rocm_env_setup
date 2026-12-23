@@ -32,6 +32,7 @@ readonly -a LOCAL_TESTS=(
     setup/common/tests/group_relogin_test.sh
     setup/common/tests/guarded_rm_rf_test.sh
     setup/common/tests/os_release_check_test.sh
+    setup/common/tests/pinned_cmake_test.sh
     setup/common/tests/reboot_ack_test.sh
     setup/common/tests/rocm_sanity_test.sh
     setup/common/tests/setup_cli_test.sh

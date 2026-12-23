@@ -685,9 +685,39 @@ _install_verified_apt_key() (
     sudo --set-home install --owner=root --group=root --mode=0644 -- "${_keyring}" "${_system_keyring}"
 )
 
-# up-to-date CMake setup, assuming Ubuntu
+# Install the pinned CMake package when absent. Preserve existing installations.
 # Usage: ensure_pinned_cmake <ubuntu_distro_codename> <cmake_pinned_version>
 ensure_pinned_cmake() {
+
+    local _cmake_state
+    local _query_status
+    local _installed_record=$'^installed\tok\t([0-9][0-9A-Za-z.+:~-]*)$'
+    local _absent_record=$'^(not-installed|config-files)\tok\t([0-9][0-9A-Za-z.+:~-]*)?$'
+    if _cmake_state="$(LC_ALL=C dpkg-query --show \
+        --showformat='${db:Status-Status}\t${db:Status-Eflag}\t${Version}\n' cmake 2>/dev/null)"; then
+        if [[ "${_cmake_state}" =~ ${_installed_record} ]]; then
+            local _installed_version="${BASH_REMATCH[1]}"
+            if [ "${_installed_version}" = "$2" ]; then
+                echo "CMake package ${_installed_version} already matches the selected pin."
+                return 0
+            fi
+            echo "ERROR: CMake package ${_installed_version} is already installed. The selected pin is $2." >&2
+            echo "       Review the environment change before replacing the installed package." >&2
+            return 1
+        fi
+        if [[ ! "${_cmake_state}" =~ ${_absent_record} ]]; then
+            printf 'ERROR: refusing to install CMake with unexpected dpkg package state %q.\n' \
+                "${_cmake_state}" >&2
+            return 1
+        fi
+    else
+        _query_status=$?
+        # dpkg-query returns 1 when the requested package has no record.
+        if [ "${_query_status}" -ne 1 ] || [ -n "${_cmake_state}" ]; then
+            echo "ERROR: unable to read the CMake package state (dpkg-query exit ${_query_status})!" >&2
+            return 1
+        fi
+    fi
 
     local _kitware_key_url="https://apt.kitware.com/keys/kitware-archive-latest.asc"
     # Exact artifact inspected against Kitware's published primary fingerprint

@@ -115,6 +115,11 @@ cases while keeping its support and maintenance surface deliberately bounded.
   hipCollections, and ROCmDS-cmake before using their source. The direct Git
   clones refuse HTTP redirects, and setup checks CuPy's four submodule
   sources before fetching their parent-pinned commits.
+  When the pinned CMake stage runs, it leaves an installed package that
+  matches the exact APT version in place and refuses a different installed
+  version or a partial package state before changing Kitware trust or APT
+  configuration. A change to the pin is a reviewed environment-generation
+  transition.
 - Project-specific ROCm library and runtime selection remains process-scoped:
     - Setup does not add project ROCm paths to system dynamic-loader configuration or run `ldconfig` merely to make them globally visible.
     - Setup does not persist `LD_LIBRARY_PATH`, `ROCM_HOME`, `ROCM_PATH`, `HIP_PATH`, or similar runtime and build-selection variables in shell startup files.
@@ -453,11 +458,6 @@ round.
 
 ### Supply-Chain Hardening
 
-- [ ] Make the pinned CMake stage handle existing state intentionally:
-    - Skip when the installed CMake version exactly matches the selected pin.
-    - Refuse a different installed version with a clear diagnostic instead of
-      relying on incidental APT downgrade or conflict behavior.
-    - Treat a pin change as a reviewed environment-generation transition.
 - [ ] Assess whether the DevCloud repository-bootstrap `amdgpu-install`
   package can drift through later ordinary APT upgrades after the 31.60 driver
   source is selected:
