@@ -495,6 +495,13 @@ overlaps its existing bootstrap scope.
     - Full setup and validation on Azure Pro V710.
     - Present these as rough observations rather than guarantees.
 
+- [ ] Add a local regression test for the shared UFW initializer. Use command
+  doubles to verify that CUSTOM is reported and setup continues, UNKNOWN is
+  reported and setup stops, and neither state issues firewall mutation
+  commands. Verify that FRESH applies the TCP/22 rule and default policies in
+  the reviewed order before enabling UFW. Keep the existing classifier tests
+  and follow the [UFW safety contract](AGENT_REFERENCE.md#ufw-safety-contract).
+
 ### Deferred Experimental DevCloud Extensions
 
 - [ ] Add an explicit `--experimental-minimal-rocm` DevCloud setup mode without
