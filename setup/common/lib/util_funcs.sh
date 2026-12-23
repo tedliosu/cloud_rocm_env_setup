@@ -649,46 +649,50 @@ reboot_once_dont_wrap() {
     reboot_with_ack_dont_wrap "$1" reboot_once_dont_wrap
 }
 
-# Usage: _install_kitware_bootstrap_key <system_keyring_path>
+# Usage: _install_verified_apt_key <vendor> <reviewed_url> <reviewed_sha256> <system_keyring_path>
 # Returns: 0 after installing the exact verified key, or nonzero on failure.
-_install_kitware_bootstrap_key() (
+_install_verified_apt_key() (
 
-    local _kitware_key_url="https://apt.kitware.com/keys/kitware-archive-latest.asc"
-    # Exact artifact inspected against Kitware's published primary fingerprint
-    # 4DBEBE3EEC96E7B8C6EC5BE99E92FDC6C5B9BA75.
-    local _kitware_key_sha256="801bc629e356c3c96f184351272914222ce427777400fa7d1baed3ab180b3e3b"
-    if ! _kitware_key_dir="$(mktemp --directory --tmpdir kitware-bootstrap-key.XXXXXX)"; then
-        echo "ERROR: unable to create temporary storage for the Kitware signing key!" >&2
+    local _vendor="$1"
+    local _reviewed_url="$2"
+    local _reviewed_sha256="$3"
+    local _system_keyring="$4"
+    if ! _apt_key_dir="$(mktemp --directory --tmpdir apt-signing-key.XXXXXX)"; then
+        echo "ERROR: unable to create temporary storage for the ${_vendor} signing key!" >&2
         return 1
     fi
-    readonly _kitware_key_dir
-    trap 'rm --recursive --force -- "${_kitware_key_dir}"' EXIT
+    readonly _apt_key_dir
+    trap 'rm --recursive --force -- "${_apt_key_dir}"' EXIT
 
-    local _armored_key="${_kitware_key_dir}/archive.asc"
-    local _keyring="${_kitware_key_dir}/archive.gpg"
+    local _armored_key="${_apt_key_dir}/archive.asc"
+    local _keyring="${_apt_key_dir}/archive.gpg"
     if ! wget --no-config --https-only --max-redirect=0 --timeout=20 --tries=1 \
-        --output-document="${_armored_key}" "${_kitware_key_url}"; then
-        echo "ERROR: unable to download the Kitware signing key from the reviewed URL without redirects!" >&2
+        --output-document="${_armored_key}" "${_reviewed_url}"; then
+        echo "ERROR: unable to download the ${_vendor} signing key from the reviewed URL without redirects!" >&2
         return 1
     fi
-    if ! printf '%s  archive.asc\n' "${_kitware_key_sha256}" |
-        (cd -- "${_kitware_key_dir}" && sha256sum --check --status); then
-        echo "ERROR: Kitware signing-key digest differs from the reviewed artifact!" >&2
+    if ! printf '%s  archive.asc\n' "${_reviewed_sha256}" |
+        (cd -- "${_apt_key_dir}" && sha256sum --check --status); then
+        echo "ERROR: ${_vendor} signing-key digest differs from the reviewed artifact!" >&2
         return 1
     fi
-    if ! gpg --no-options --homedir "${_kitware_key_dir}" --batch \
+    if ! gpg --no-options --homedir "${_apt_key_dir}" --batch \
         --output "${_keyring}" --dearmor "${_armored_key}"; then
-        echo "ERROR: unable to convert the verified Kitware signing key!" >&2
+        echo "ERROR: unable to convert the verified ${_vendor} signing key!" >&2
         return 1
     fi
 
-    sudo --set-home install --owner=root --group=root --mode=0644 -- "${_keyring}" "$1"
+    sudo --set-home install --owner=root --group=root --mode=0644 -- "${_keyring}" "${_system_keyring}"
 )
 
 # up-to-date CMake setup, assuming Ubuntu
 # Usage: ensure_pinned_cmake <ubuntu_distro_codename> <cmake_pinned_version>
 ensure_pinned_cmake() {
 
+    local _kitware_key_url="https://apt.kitware.com/keys/kitware-archive-latest.asc"
+    # Exact artifact inspected against Kitware's published primary fingerprint
+    # 4DBEBE3EEC96E7B8C6EC5BE99E92FDC6C5B9BA75.
+    local _kitware_key_sha256="801bc629e356c3c96f184351272914222ce427777400fa7d1baed3ab180b3e3b"
     _kitware_test_file="/usr/share/doc/kitware-archive-keyring/copyright"
     _kitware_signing_file="/usr/share/keyrings/kitware-archive-keyring.gpg"
     _signed_by_str="[signed-by=${_kitware_signing_file}]"
@@ -698,7 +702,8 @@ ensure_pinned_cmake() {
     dpkg --status ${_prereq_pkgs} >/dev/null 2>&1 || \
         sudo --set-home apt-get install --assume-yes ${_prereq_pkgs}
     if ! test -f "${_kitware_test_file}" &&
-        ! _install_kitware_bootstrap_key "${_kitware_signing_file}"; then
+        ! _install_verified_apt_key Kitware "${_kitware_key_url}" \
+            "${_kitware_key_sha256}" "${_kitware_signing_file}"; then
         return 1
     fi
     echo "deb ${_signed_by_str} https://apt.kitware.com/ubuntu/ $1 main" |
@@ -710,10 +715,14 @@ ensure_pinned_cmake() {
 
 }
 
-# Newest Intel oneAPI TBB libraries setup, assuming Ubuntu
+# Pinned Intel oneAPI TBB libraries setup, assuming Ubuntu
 # Usage: ensure_oneapi_tbb_libs <oneapi_tbb_version>
 ensure_oneapi_tbb_libs() {
 
+    local _oneapi_key_url="https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB"
+    # Bundle from Intel's oneAPI APT guide. Its active key
+    # E9BF0AFC46D6E8B7DA5882F1BAC6F0C353D04109 verified the 2026-12-21 InRelease.
+    local _oneapi_key_sha256="db932ba032a71f732dc415eef5f4f185fc7ae768487d7a357bc2772746b6c48c"
     _oneapi_signing_file="/usr/share/keyrings/oneapi-archive-keyring.gpg"
     _signed_by_str_oneapi="[signed-by=${_oneapi_signing_file}]"
     _prereq_pkgs="ca-certificates gpg wget"
@@ -721,9 +730,10 @@ ensure_oneapi_tbb_libs() {
     # shellcheck disable=SC2086
     dpkg --status ${_prereq_pkgs} >/dev/null 2>&1 || \
         sudo --set-home apt-get install --assume-yes ${_prereq_pkgs}
-    wget --quiet --output-document=- \
-        https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB | \
-            gpg --dearmor - | sudo --set-home tee "${_oneapi_signing_file}" >/dev/null
+    if ! _install_verified_apt_key Intel "${_oneapi_key_url}" \
+        "${_oneapi_key_sha256}" "${_oneapi_signing_file}"; then
+        return 1
+    fi
     echo "deb ${_signed_by_str_oneapi} https://apt.repos.intel.com/oneapi all main" | \
                        sudo --set-home tee /etc/apt/sources.list.d/oneAPI.list >/dev/null
     sudo --set-home apt-get update

@@ -99,9 +99,10 @@ cases while keeping its support and maintenance surface deliberately bounded.
   Mutable network content is not piped directly into a privileged shell, and
   selected unexpected origin, redirect, digest, or package-metadata changes
   fail closed for manual review.
-  The initial Kitware signing-key download refuses redirects and checks the
-  reviewed artifact digest before installing the keyring. After bootstrap,
-  the `kitware-archive-keyring` package manages the keyring through APT.
+  The Kitware bootstrap and Intel oneAPI signing-key downloads refuse
+  redirects and check their reviewed artifact digests before installing
+  their keyrings. After Kitware bootstrap, the `kitware-archive-keyring`
+  package manages that keyring through APT.
 - Project-specific ROCm library and runtime selection remains process-scoped:
     - Setup does not add project ROCm paths to system dynamic-loader configuration or run `ldconfig` merely to make them globally visible.
     - Setup does not persist `LD_LIBRARY_PATH`, `ROCM_HOME`, `ROCM_PATH`, `HIP_PATH`, or similar runtime and build-selection variables in shell startup files.
@@ -412,10 +413,6 @@ round.
 
 ### Supply-Chain Hardening
 
-- [ ] Replace the Intel signing-key stream with a controlled unprivileged
-  download, an exact expected origin and redirect policy, and a reviewed
-  key fingerprint or artifact digest before installing system trust state.
-  Preserve the existing package-source and provider boundaries.
 - [ ] Give the optional fastfetch release path an explicit reviewed version,
   canonical repository identity, redirect policy, and artifact verification,
   or skip it when those checks cannot be maintained. Do not make it a required
