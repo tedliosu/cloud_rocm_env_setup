@@ -402,6 +402,12 @@ overlaps its existing bootstrap scope.
 
 # TODOs
 
+The current backlog prioritizes AMD DevCloud work ahead of Azure follow-up
+to fit maintainer bandwidth. DevCloud remains experimental and Azure remains
+an optional supported provider. Keep Azure work queued for the next
+appropriate opportunity, including items that can share an Azure acceptance
+round.
+
 ## Current Focus
 
 ### Supply-Chain Hardening
@@ -474,6 +480,23 @@ overlaps its existing bootstrap scope.
     - Document the manual Ollama setup and validation path.
     - Document the final manual ComfyUI setup and validation steps.
 
+### AMD DevCloud Guest Quick Start
+
+- [ ] Add a guest quick start for the accepted experimental single-GPU MI300X
+  Ubuntu 24.04 Bare OS generation. Link to it after the initial root SSH login
+  in the [manual provisioning guide](setup/amd_devcloud/README.md#create-the-droplet-manually),
+  and link back to that guide for
+  [manual teardown](setup/amd_devcloud/README.md#destroy-the-droplet-manually).
+    - Show how to run the root bootstrap from a reviewed revision using a
+      public SSH key, confirm a separate ordinary-user SSH login, and run
+      setup from the ordinary-user checkout.
+    - Cover plan-only mode, the default baseline and optional packaged AMD
+      RAPIDS setup, both reboot and rerun checkpoints, and a fresh login for
+      the versioned ROCm PATH.
+    - Show the baseline validator, the strict packaged AMD RAPIDS check when
+      applicable, and the read-only acceptance probe. Retrieve any needed
+      results or logs before returning to the manual teardown instructions.
+
 ### Recovery and Resumability
 
 - [ ] Document recovery from a failed setup stage:
@@ -491,8 +514,6 @@ overlaps its existing bootstrap scope.
 - [ ] Document approximate setup and validation times:
     - Minimal setup and validation on Hot Aisle MI300X.
     - Full setup and validation on Hot Aisle MI300X.
-    - Minimal setup and validation on Azure Pro V710.
-    - Full setup and validation on Azure Pro V710.
     - Present these as rough observations rather than guarantees.
 
 - [ ] Add a local regression test for the shared UFW initializer. Use command
@@ -561,6 +582,83 @@ overlaps its existing bootstrap scope.
 
 ## Known Compatibility Notes
 
+### Hot Aisle System Updates
+
+- [ ] Document that some Hot Aisle VM images may require user confirmation during `apt-get upgrade` because of preinstalled kernel upgrades.
+    - Revalidate this behavior against the current noninteractive upgrade logic before publishing the note.
+
+### hipDF
+
+- [ ] Document why hipDF source builds are excluded from the supported bootstrap:
+    - Local testing found compatibility failures across newer ROCm ecosystem combinations.
+    - Installing an older ROCm stack over provider-installed ROCm libraries risks package conflicts or package stomping.
+    - Forward-porting hipDF and maintaining downstream compatibility patches is outside the repository's scope.
+    - Keep packaged hipDF validation as a possible later extension of the explicitly aligned experimental AMD DevCloud path, separate from the supported Hot Aisle and Azure baseline.
+
+- [ ] Adopt packaged hipDF later within the experimental DevCloud environment when a concrete workload needs it:
+    - Keep its direct requirements and ROCm 7.2.3 AMD Python index separate from the ROCm 7.2.0 hipCIM/CuPy requirements input.
+    - Resolve the more patch-sensitive hipDF group first and the hipCIM/CuPy group second, using ordinary dependency metadata for both, followed by `pip check` and complete workload validation. This tested ordering is not a claim of general index interoperability or wheel provenance. If the later operation breaks hipDF, fail and revisit demonstrated constraints rather than using `--no-deps` or mirroring the transitive closure.
+    - Packaged hipDF may join the broader RAPIDS gate when that keeps orchestration simpler. Do not source-build or forward-port hipDF, create a compatibility solver, or require feature parity with Hot Aisle and Azure.
+
+## CuPy Build and Architecture Behavior
+
+- [ ] Revalidate conventional CuPy ROCm-root selection on the next applicable
+  Hot Aisle acceptance round:
+    - Confirm the source build uses command-scoped `ROCM_HOME=/opt/rocm` only after it resolves to the `hipconfig`-selected canonical root.
+    - This verifies alignment with [upstream CuPy's conventional-path recommendation](https://docs.cupy.dev/en/v14.1.1/install.html#using-cupy-on-amd-gpu-experimental) and [AMD's corresponding ROCm CuPy-fork build guidance](https://rocm.docs.amd.com/projects/hipDF/en/docs-25.10/install/BUILD.html); it does not make `/opt/rocm` a general unverified runtime selector.
+
+- [ ] Document why Hot Aisle builds CuPy from source:
+    - Prebuilt wheels may lack adequate coverage for the selected ROCm or GPU
+      generation.
+    - The source build uses the native detected HIP architecture by default.
+
+## Expected Warnings and Optional Utilities
+
+### Hugging Face Hub
+
+- [ ] Document that unauthenticated Hugging Face Hub warnings are expected:
+    - Environment setup does not assume that the user will provide an API token.
+    - Users may configure a token manually after considering the security implications of storing credentials on a cloud VM.
+    - Include the optional `hf-cli` skill hint when it accompanies the same
+      unauthenticated download path; it does not establish a missing bootstrap
+      dependency.
+
+### fastfetch
+
+- [ ] After the DevCloud guest and Hot Aisle quick starts are complete, decide
+  whether DevCloud should offer the optional fastfetch GitHub-release path.
+  If adopted, reuse the reviewed release pin and package filename from the
+  existing Azure path.
+
+## Project Information
+
+- [ ] Add a note that links to custom public projects will be added when those projects are ready to be showcased with this repository.
+
+## Conditional Documentation Maintenance
+
+- [ ] Add structured validation receipt output, including the shared UFW classification, after a common summary and reporting design is justified.
+
+- [ ] If the maintainer explicitly decides to permit additional maintainers, document a lightweight maintainer role and selection policy:
+    - Treat demonstrated collaboration, access to enough cloud resources for meaningful validation, and relevant ROCm, GPU, Linux, cloud, or workload experience as candidate considerations rather than current acceptance criteria.
+    - Keep important project knowledge and decisions reconstructible from the repository rather than private conversations or one maintainer's memory.
+    - Do not create governance machinery before the role and actual need are approved.
+
+- [ ] If recurring in-scope remote HIP/C++ development demonstrates a need, evaluate optional provider-aware clangd setup guidance:
+    - Determine how clangd should use the provider or system ROCm installation before deciding whether bootstrap automation is justified.
+    - Treat it as an optional developer convenience rather than a baseline capability or validation gate unless a later supported workflow proves otherwise.
+    - Do not promise it for every provider. The separate MI300X-versus-H200 execution-motif study does not currently create a tooling requirement for this repository.
+
+- [ ] Add a linked table of contents if the README becomes too long to navigate comfortably.
+
+## Azure Follow-up
+
+### Quick Start and Timing
+
+- [ ] Add Azure Pro V710 setup and validation instructions after the Hot
+  Aisle common-use path is established.
+- [ ] Record rough setup and validation times for minimal and full Azure Pro
+  V710 setups.
+
 ### ComfyUI
 
 - [ ] Revalidate and document the `filelock` shutdown warning observed with ComfyUI version 0.19.0 on Azure Pro V710:
@@ -568,11 +666,6 @@ overlaps its existing bootstrap scope.
     - Previous testing found no resulting corruption of model weights or workflows.
     - Users should still save open workflows before exiting the Web UI or stopping the server.
     - Confirm that the [linked upstream issue comment](https://github.com/Comfy-Org/ComfyUI/issues/12846#issuecomment-4029573105) still supports describing this as harmless Python dependency noise.
-
-### Hot Aisle System Updates
-
-- [ ] Document that some Hot Aisle VM images may require user confirmation during `apt-get upgrade` because of preinstalled kernel upgrades.
-    - Revalidate this behavior against the current noninteractive upgrade logic before publishing the note.
 
 ### Azure PyTorch Attention
 
@@ -599,29 +692,13 @@ overlaps its existing bootstrap scope.
     - Inspect the current group and ACL behavior; do not assume membership in `adm` alone solves it.
     - Keep this as a bounded permissions audit rather than a general Linux authorization framework.
 
-### hipDF
-
-- [ ] Document why hipDF source builds are excluded from the supported bootstrap:
-    - Local testing found compatibility failures across newer ROCm ecosystem combinations.
-    - Installing an older ROCm stack over provider-installed ROCm libraries risks package conflicts or package stomping.
-    - Forward-porting hipDF and maintaining downstream compatibility patches is outside the repository's scope.
-    - Keep packaged hipDF validation as a possible later extension of the explicitly aligned experimental AMD DevCloud path, separate from the supported Hot Aisle and Azure baseline.
-
-- [ ] Adopt packaged hipDF later within the experimental DevCloud environment when a concrete workload needs it:
-    - Keep its direct requirements and ROCm 7.2.3 AMD Python index separate from the ROCm 7.2.0 hipCIM/CuPy requirements input.
-    - Resolve the more patch-sensitive hipDF group first and the hipCIM/CuPy group second, using ordinary dependency metadata for both, followed by `pip check` and complete workload validation. This tested ordering is not a claim of general index interoperability or wheel provenance. If the later operation breaks hipDF, fail and revisit demonstrated constraints rather than using `--no-deps` or mirroring the transitive closure.
-    - Packaged hipDF may join the broader RAPIDS gate when that keeps orchestration simpler. Do not source-build or forward-port hipDF, create a compatibility solver, or require feature parity with Hot Aisle and Azure.
-
-## CuPy Build and Architecture Behavior
+### Azure CuPy Build and Architecture Behavior
 
 - [ ] Revalidate conventional CuPy ROCm-root selection on the next applicable
-  Hot Aisle and Azure provider acceptance rounds:
-    - Confirm the supported Hot Aisle and Azure source builds use command-scoped `ROCM_HOME=/opt/rocm` only after it resolves to the `hipconfig`-selected canonical root.
-    - This verifies alignment with [upstream CuPy's conventional-path recommendation](https://docs.cupy.dev/en/v14.1.1/install.html#using-cupy-on-amd-gpu-experimental) and [AMD's corresponding ROCm CuPy-fork build guidance](https://rocm.docs.amd.com/projects/hipDF/en/docs-25.10/install/BUILD.html); it does not make `/opt/rocm` a general unverified runtime selector.
-
-- [ ] Document why the supported Hot Aisle and Azure paths build CuPy from source:
-    - Current ROCm versions and less commonly validated targets such as Azure Pro V710 `gfx1101` may not be adequately supported by prebuilt wheels.
-    - The source build uses the native detected HIP architecture by default.
+  Azure acceptance round. Apply the same
+  [source-build check](#cupy-build-and-architecture-behavior) as Hot Aisle.
+- [ ] Document why Azure builds CuPy from source, including prebuilt wheel
+  coverage for `gfx1101` and native architecture selection by default.
 
 - [ ] Document `CUPY_BUILD_GFX11_FALLBACK=1`:
     - When the native architecture is `gfx1101`, this option also builds CuPy for `gfx1100`.
@@ -650,46 +727,12 @@ overlaps its existing bootstrap scope.
     - This repository currently limits the fallback behavior to the validated Azure Pro V710 `gfx1101` use case.
     - Supporting additional targets remains subject to the scope freeze and requires a validated repository use case rather than being added solely for architecture-family symmetry.
 
-## Expected Warnings and Optional Utilities
-
-### Hugging Face Hub
-
-- [ ] Document that unauthenticated Hugging Face Hub warnings are expected:
-    - Environment setup does not assume that the user will provide an API token.
-    - Users may configure a token manually after considering the security implications of storing credentials on a cloud VM.
-    - Include the optional `hf-cli` skill hint when it accompanies the same
-      unauthenticated download path; it does not establish a missing bootstrap
-      dependency.
-
 ### fastfetch
 
 - [ ] Document the fastfetch validation boundary:
     - Azure users may optionally install fastfetch from an official GitHub release during setup.
     - fastfetch is not required by any supported workload, so the main validation script does not validate it.
     - Users can run `fastfetch` manually to confirm the optional installation.
-    - After the DevCloud setup path and Hot Aisle quick-start documentation are complete, decide whether DevCloud should offer the same optional GitHub-release convenience. If adopted, share the identical release pin and package filename rather than duplicating them across provider variables.
-
-## Project Information
-
-- [ ] Add a note that links to custom public projects will be added when those projects are ready to be showcased with this repository.
-
-## Conditional Documentation Maintenance
-
-- [ ] After the Hot Aisle common-use path is established, add equivalent Azure Pro V710 setup and validation instructions.
-
-- [ ] Add structured validation receipt output, including the shared UFW classification, after a common summary and reporting design is justified.
-
-- [ ] If the maintainer explicitly decides to permit additional maintainers, document a lightweight maintainer role and selection policy:
-    - Treat demonstrated collaboration, access to enough cloud resources for meaningful validation, and relevant ROCm, GPU, Linux, cloud, or workload experience as candidate considerations rather than current acceptance criteria.
-    - Keep important project knowledge and decisions reconstructible from the repository rather than private conversations or one maintainer's memory.
-    - Do not create governance machinery before the role and actual need are approved.
-
-- [ ] If recurring in-scope remote HIP/C++ development demonstrates a need, evaluate optional provider-aware clangd setup guidance:
-    - Determine how clangd should use the provider or system ROCm installation before deciding whether bootstrap automation is justified.
-    - Treat it as an optional developer convenience rather than a baseline capability or validation gate unless a later supported workflow proves otherwise.
-    - Do not promise it for every provider. The separate MI300X-versus-H200 execution-motif study does not currently create a tooling requirement for this repository.
-
-- [ ] Add a linked table of contents if the README becomes too long to navigate comfortably.
 
 # LLM Assistance Usage Disclaimer
 
