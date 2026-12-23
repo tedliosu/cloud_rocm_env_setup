@@ -64,10 +64,9 @@ ensure_basic_os_env_sanity_dont_wrap "${EXPECTED_DISTRO}" "${EXPECTED_DIST_VER}"
 ensure_rocm_env_sanity_dont_wrap "${EXPECTED_ROCM_VER}" "${EXPECTED_ROCMVER_REGEX}"
 
 
-# Create/resolve directories containing idempotent milestone markers, logs, temp files, etc.
+# Create/resolve directories containing idempotent milestone markers and logs.
 MILESTONES_DIR="$(realpath --canonicalize-missing "${MILESTONES_DIR_RELPATH}")"
 LOGS_DIR="$(realpath --canonicalize-missing "${LOGS_DIR_RELPATH}")"
-TEMP_DIR="$(realpath --canonicalize-missing "${TEMP_DIR_RELPATH}")"
 if [ "${SHOW_PLAN_ONLY:-0}" -ne 1 ]; then
     mkdir --parents "$MILESTONES_DIR"
     mkdir --parents "$LOGS_DIR"
@@ -100,7 +99,7 @@ run_stage "$MILESTONES_DIR" ensure_apt_with_custom_conf \
 
 if (( DO_FASTFETCH )); then
     run_stage "$MILESTONES_DIR" ensure_github_fastfetch "${FASTFETCH_PIN_VER}" \
-        "${FASTFETCH_DEB_FILENAME}" "${CURR_HOME_DIR}" "${TEMP_DIR}"
+        "${FASTFETCH_DEB_FILENAME}" "${FASTFETCH_DEB_SHA256}" "${CURR_HOME_DIR}"
 fi
 
 run_stage "$MILESTONES_DIR" ensure_base_dl_virtualenv "${DEEP_LEARN_VIRTENV_DIR}" \

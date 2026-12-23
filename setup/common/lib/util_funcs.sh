@@ -769,35 +769,49 @@ ensure_apt_with_custom_conf() {
 ###     jq, ca-certificates, moreutils, etc, ARE ALREADY PRESENT ON SYSTEM
 
 
-# Download, install, and configure fastfetch from GitHub releases
-# Usage: ensure_github_fastfetch <fastfetch_release_tag> <fastfetch_release_debname> \
-#                                <current_home_dirpath> <tmp_files_dirpath>
-ensure_github_fastfetch() {
+# Usage: ensure_github_fastfetch <release_tag> <deb_filename> <deb_sha256> <current_home_dirpath>
+# Returns: 0 after installing and configuring the verified release, or nonzero on failure.
+ensure_github_fastfetch() (
 
-    _api_json_filepath="$4/github_fastfetch_api.json"
-    _deb_download_path="$4/$2"
-    _fastfetch_config_dir="$3/.config/fastfetch"
-    _jq_download_query=".assets[] | select(.name == \"$2\").browser_download_url"
-    mkdir --parent "$4"
-    wget --quiet --output-document="${_api_json_filepath}" \
-        "https://api.github.com/repos/fastfetch-cli/fastfetch/releases/tags/$1" || {
-        echo "FAILED: 'wget' GitHub API JSON for 'fastfetch' tag ${1}!" >&2
-        exit 1
-    }
-    _deb_download_url="$(jq --raw-output \
-                             "${_jq_download_query}" "${_api_json_filepath}")" || {
-        echo "FAILED: querying download link from API JSON!" >&2
-        exit 1
-    }
-    wget --quiet --output-document="${_deb_download_path}" "${_deb_download_url}"
-    sudo --set-home dpkg --install "${_deb_download_path}"
-    mkdir --parent "${_fastfetch_config_dir}"
-    fastfetch --gen-config-full
+    local _release_url="https://github.com/fastfetch-cli/fastfetch/releases/download/$1/$2"
+    local _fastfetch_config_dir="$4/.config/fastfetch"
+    local -a _curl_options=(--disable --silent --show-error --globoff --fail --proto '=https' --max-time 30)
+    if ! _fastfetch_download_dir="$(mktemp --directory --tmpdir fastfetch-release.XXXXXX)"; then
+        echo "ERROR: unable to create temporary storage for the fastfetch package!" >&2
+        return 1
+    fi
+    readonly _fastfetch_download_dir
+    trap 'rm --recursive --force -- "${_fastfetch_download_dir}"' EXIT
+    local _deb_download_path="${_fastfetch_download_dir}/$2"
+
+    local _redirect_response _asset_status
+    # Inspect the redirect before making a request to the asset host. Neither
+    # request follows redirects automatically or uses curl configuration.
+    if ! _redirect_response="$(curl "${_curl_options[@]}" --output /dev/null \
+        --write-out '%{http_code} %{redirect_url}' "${_release_url}")" ||
+        [[ "${_redirect_response}" != "302 https://release-assets.githubusercontent.com/"* ]]; then
+        echo "ERROR: the fastfetch release did not redirect to the reviewed GitHub asset origin!" >&2
+        return 1
+    fi
+    if ! _asset_status="$(curl "${_curl_options[@]}" --output "${_deb_download_path}" \
+        --write-out '%{http_code}' "${_redirect_response#302 }")" ||
+        [ "${_asset_status}" != 200 ]; then
+        echo "ERROR: unable to fetch the fastfetch package directly from the reviewed asset origin!" >&2
+        return 1
+    fi
+    if ! printf '%s  %s\n' "$3" "$2" |
+        (cd -- "${_fastfetch_download_dir}" && sha256sum --check --status); then
+        echo "ERROR: fastfetch package digest differs from the reviewed release artifact!" >&2
+        return 1
+    fi
+    if ! sudo --set-home dpkg --install "${_deb_download_path}" ||
+        ! mkdir --parent "${_fastfetch_config_dir}" ||
+        ! fastfetch --gen-config-full; then
+        return 1
+    fi
     jq ".logo.source = \"ubuntu_old\"" "${_fastfetch_config_dir}/config.jsonc" | \
                                         sponge "${_fastfetch_config_dir}/config.jsonc"
-    command -v fastfetch >/dev/null 2>&1 && guarded_rm_rf "$4"
-
-}
+)
 
 # Install base deep learning projects' required packages into a virtualenv
 # Usage: ensure_base_dl_virtualenv <deep_learning_virtenv_dirpath> <rocm_ver_string> \

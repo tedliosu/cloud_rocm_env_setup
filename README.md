@@ -103,6 +103,10 @@ cases while keeping its support and maintenance surface deliberately bounded.
   redirects and check their reviewed artifact digests before installing
   their keyrings. After Kitware bootstrap, the `kitware-archive-keyring`
   package manages that keyring through APT.
+  The optional Azure fastfetch stage verifies the pinned GitHub release
+  package against a repository-recorded digest before installing it. The
+  download permits one HTTPS redirect from the fixed release URL to
+  `release-assets.githubusercontent.com`.
 - Project-specific ROCm library and runtime selection remains process-scoped:
     - Setup does not add project ROCm paths to system dynamic-loader configuration or run `ldconfig` merely to make them globally visible.
     - Setup does not persist `LD_LIBRARY_PATH`, `ROCM_HOME`, `ROCM_PATH`, `HIP_PATH`, or similar runtime and build-selection variables in shell startup files.
@@ -413,10 +417,6 @@ round.
 
 ### Supply-Chain Hardening
 
-- [ ] Give the optional fastfetch release path an explicit reviewed version,
-  canonical repository identity, redirect policy, and artifact verification,
-  or skip it when those checks cannot be maintained. Do not make it a required
-  workload dependency.
 - [ ] Review direct AMD Python-package ownership across the AMD and default
   Python indexes. Prevent same-name source substitution without using
   `--no-deps`, mirroring transitive metadata, or changing the accepted packaged
