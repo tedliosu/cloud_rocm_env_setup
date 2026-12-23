@@ -107,6 +107,10 @@ cases while keeping its support and maintenance surface deliberately bounded.
   package against a repository-recorded digest before installing it. The
   download permits one HTTPS redirect from the fixed release URL to
   `release-assets.githubusercontent.com`.
+  The experimental DevCloud packaged RAPIDS stage downloads its two pinned
+  AMD wheels without redirects and verifies their digests. Pip resolves the
+  verified local wheels and remaining requirements together, with PyPI as
+  the index declared by the recipe.
 - Project-specific ROCm library and runtime selection remains process-scoped:
     - Setup does not add project ROCm paths to system dynamic-loader configuration or run `ldconfig` merely to make them globally visible.
     - Setup does not persist `LD_LIBRARY_PATH`, `ROCM_HOME`, `ROCM_PATH`, `HIP_PATH`, or similar runtime and build-selection variables in shell startup files.
@@ -417,10 +421,6 @@ round.
 
 ### Supply-Chain Hardening
 
-- [ ] Review direct AMD Python-package ownership across the AMD and default
-  Python indexes. Prevent same-name source substitution without using
-  `--no-deps`, mirroring transitive metadata, or changing the accepted packaged
-  recipe before resolver behavior is understood and tested.
 - [ ] Audit source clones and recursive submodules for exact host, owner,
   repository, and immutable-ref contracts where reproducibility warrants them.
   Keep this bounded to current dependencies; do not adopt vendoring or a

@@ -790,8 +790,29 @@ install_amd_devcloud_rocm_userland() (
     echo "Complete versioned ROCm userland metapackage installed."
 )
 
-# Install the observed packaged AMD RAPIDS workload environment from its
-#     reviewed direct-requirements and resolver-options manifest.
+# Usage: _amd_devcloud_fetch_verified_wheel <reviewed_url> <sha256> <private_directory>
+# Returns: 0 for a direct HTTP 200 and matching wheel digest, or nonzero on failure.
+_amd_devcloud_fetch_verified_wheel() {
+    local _url="$1"
+    local _filename="${1##*/}"
+    local _directory="$3"
+    local _http_status
+
+    if ! _http_status="$(curl --disable --silent --show-error --fail --proto '=https' \
+        --connect-timeout 15 --max-time 180 --output "${_directory}/${_filename}" \
+        --write-out '%{http_code}' "${_url}")" || [ "${_http_status}" != 200 ]; then
+        echo "ERROR: unable to fetch AMD wheel '${_filename}' from its reviewed URL without redirects!" >&2
+        return 1
+    fi
+    if ! printf '%s  %s\n' "$2" "${_filename}" |
+        (cd -- "${_directory}" && sha256sum --check --status); then
+        echo "ERROR: AMD wheel '${_filename}' digest differs from the reviewed artifact!" >&2
+        return 1
+    fi
+}
+
+# Install the packaged AMD RAPIDS recipe using verified AMD wheels and the
+# manifest for remaining direct requirements and index configuration.
 # Usage: install_amd_devcloud_packaged_rapids_environment \
 #            <virtualenv_directory> <requirements_file>
 # Returns: 0 after installing and checking the reviewed packaged recipe; 1 on an
@@ -822,6 +843,20 @@ install_amd_devcloud_packaged_rapids_environment() (
         return 1
     fi
 
+    if ! _amd_wheel_dir="$(mktemp --directory --tmpdir amd-devcloud-wheels.XXXXXX)"; then
+        echo "ERROR: unable to create temporary storage for the packaged AMD wheels!" >&2
+        return 1
+    fi
+    readonly _amd_wheel_dir
+    trap 'rm --recursive --force -- "${_amd_wheel_dir}"' EXIT
+
+    if ! _amd_devcloud_fetch_verified_wheel "${AMD_DEVCLOUD_CUPY_WHEEL_URL}" \
+        "${AMD_DEVCLOUD_CUPY_WHEEL_SHA256}" "${_amd_wheel_dir}" ||
+        ! _amd_devcloud_fetch_verified_wheel "${AMD_DEVCLOUD_HIPCIM_WHEEL_URL}" \
+            "${AMD_DEVCLOUD_HIPCIM_WHEEL_SHA256}" "${_amd_wheel_dir}"; then
+        return 1
+    fi
+
     if [ -e "${_virtualenv_dir}" ] || [ -L "${_virtualenv_dir}" ]; then
         guarded_rm_rf "${_virtualenv_dir}"
     fi
@@ -830,10 +865,12 @@ install_amd_devcloud_packaged_rapids_environment() (
     # shellcheck disable=SC1090,SC1091
     . "${_virtualenv_dir}/bin/activate"
     pip install --upgrade pip
-    pip install --requirement "${_requirements_file}"
+    pip install --requirement "${_requirements_file}" \
+        "${_amd_wheel_dir}/${AMD_DEVCLOUD_CUPY_WHEEL_URL##*/}" \
+        "${_amd_wheel_dir}/${AMD_DEVCLOUD_HIPCIM_WHEEL_URL##*/}"
     pip check
 
-    echo "Installed packaged AMD RAPIDS environment from requirements manifest."
+    echo "Installed packaged AMD RAPIDS environment from verified wheels and requirements manifest."
 )
 
 # Add the one permitted persistent ROCm environment selection: an exact

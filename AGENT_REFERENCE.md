@@ -422,10 +422,13 @@ Preserve these boundaries:
   not inherit avoidable package stomping. Refuse source drift, conflicting
   single-version or mixed ROCm package state, and unreviewed driver or firmware
   generations instead of attempting an automatic migration or cleanup.
-- Treat ROCm 7.2.3 system packages with the exact ROCm 7.2.0 AMD Python package
-  index, `https://pypi.amd.com/rocm-7.2.0/simple/`, as one deliberately
-  observed packaged recipe. Do not generalize that cross-patch result into
-  arbitrary ROCm and Python package compatibility.
+- Treat the ROCm 7.2.3 system packages and the pinned Python 3.12
+  `amd-cupy` and `amd-hipcim` wheels from AMD's ROCm 7.2.0 index as one
+  deliberately observed packaged recipe. Download those wheels directly
+  from their reviewed URLs without redirects and verify their digests before
+  passing them to pip as local files. Use PyPI for the remaining resolver
+  inputs. Do not generalize that cross-patch result into arbitrary ROCm and
+  Python package compatibility.
 - When packaged hipDF is adopted later, keep its ROCm 7.2.3 AMD Python index
   and direct requirements in a separate provider-owned requirements input.
   Install that more patch-sensitive group into the shared environment before

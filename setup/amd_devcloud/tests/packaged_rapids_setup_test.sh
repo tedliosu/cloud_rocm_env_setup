@@ -6,6 +6,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 readonly SCRIPT_DIR
 TEST_TMP_DIR="$(mktemp --directory)"
 readonly TEST_TMP_DIR
+export TMPDIR="${TEST_TMP_DIR}"
 TEST_BIN_DIR="${TEST_TMP_DIR}/bin"
 readonly TEST_BIN_DIR
 TEST_ENV_DIR="${TEST_TMP_DIR}/packaged_amd_rapids_pyenv"
@@ -31,12 +32,12 @@ touch "${TEST_REQUIREMENTS}"
 export TEST_CALL_LOG TEST_PYTHON_VERSION="3.12"
 
 grep --fixed-strings --line-regexp --quiet -- \
-    '--extra-index-url https://pypi.amd.com/rocm-7.2.0/simple/' \
+    '--index-url https://pypi.org/simple/' \
     "${PROJECT_REQUIREMENTS}"
-grep --fixed-strings --line-regexp --quiet \
-    'amd-cupy==13.5.1' "${PROJECT_REQUIREMENTS}"
-grep --fixed-strings --line-regexp --quiet \
-    'amd-hipcim==25.10.0' "${PROJECT_REQUIREMENTS}"
+if grep --quiet -- '--extra-index-url' "${PROJECT_REQUIREMENTS}"; then
+    echo "FAILED: packaged AMD RAPIDS manifest enables a competing package index!" >&2
+    exit 1
+fi
 grep --fixed-strings --line-regexp --quiet -- \
     '-r ../../common/etc/gpu_arr_non_cupy_requirements.txt' \
     "${PROJECT_REQUIREMENTS}"
@@ -62,6 +63,9 @@ printf '%s\n' \
 printf '%s\n' \
     '#!/bin/bash' \
     'set -euo pipefail' \
+    'if [ "${1:-} ${2:-}" = "install --requirement" ]; then' \
+    '    [ "$#" -eq 5 ] && [ -f "$4" ] && [ -f "$5" ] || exit 1' \
+    'fi' \
     'printf "pip" >> "${TEST_CALL_LOG}"' \
     'printf "|%s" "$@" >> "${TEST_CALL_LOG}"' \
     'printf "\n" >> "${TEST_CALL_LOG}"' \
@@ -80,22 +84,76 @@ guarded_rm_rf() {
     rm --recursive --force -- "$1"
 }
 
-install_amd_devcloud_packaged_rapids_environment \
-    "${TEST_ENV_DIR}" "${TEST_REQUIREMENTS}" >/dev/null
+(
+    _amd_devcloud_fetch_verified_wheel() {
+        case "$1 $2" in
+            "${AMD_DEVCLOUD_CUPY_WHEEL_URL} ${AMD_DEVCLOUD_CUPY_WHEEL_SHA256}") ;;
+            "${AMD_DEVCLOUD_HIPCIM_WHEEL_URL} ${AMD_DEVCLOUD_HIPCIM_WHEEL_SHA256}")
+                if [ "${TEST_REJECT_HIPCIM:-0}" -eq 1 ]; then
+                    return 1
+                fi
+                ;;
+            *) return 64 ;;
+        esac
+        printf 'wheel|%s\n' "$3/${1##*/}" >> "${TEST_CALL_LOG}"
+        touch "$3/${1##*/}"
+    }
 
-grep --fixed-strings --line-regexp --quiet \
-    "virtualenv|${TEST_ENV_DIR}" "${TEST_CALL_LOG}"
-grep --fixed-strings --line-regexp --quiet \
-    "pip|install|--requirement|${TEST_REQUIREMENTS}" "${TEST_CALL_LOG}"
-if grep --fixed-strings --quiet -- '--no-deps' "${TEST_CALL_LOG}"; then
-    echo "FAILED: packaged AMD RAPIDS setup bypassed wheel dependencies!" >&2
+    install_amd_devcloud_packaged_rapids_environment \
+        "${TEST_ENV_DIR}" "${TEST_REQUIREMENTS}" >/dev/null
+
+    mapfile -t _calls < "${TEST_CALL_LOG}"
+    _cupy_wheel="${_calls[0]#wheel|}"
+    _hipcim_wheel="${_calls[1]#wheel|}"
+    _expected_calls="wheel|${_cupy_wheel}"$'\n'"wheel|${_hipcim_wheel}"$'\n'
+    _expected_calls+="virtualenv|${TEST_ENV_DIR}"$'\n'"pip|install|--upgrade|pip"$'\n'
+    _expected_calls+="pip|install|--requirement|${TEST_REQUIREMENTS}|${_cupy_wheel}|${_hipcim_wheel}"$'\n'"pip|check"
+    if [[ "${_cupy_wheel}" != "${TEST_TMP_DIR}"/amd-devcloud-wheels.*/"${AMD_DEVCLOUD_CUPY_WHEEL_URL##*/}" ||
+        "${_hipcim_wheel}" != "${_cupy_wheel%/*}/${AMD_DEVCLOUD_HIPCIM_WHEEL_URL##*/}" ]] ||
+        [ "$(<"${TEST_CALL_LOG}")" != "${_expected_calls}" ] ||
+        [ -e "${_cupy_wheel%/*}" ]; then
+        echo "FAILED: the packaged stage did not resolve the verified local wheels in one pip install!" >&2
+        exit 1
+    fi
+
+    touch "${TEST_ENV_DIR}/preserve-this-env"
+    : > "${TEST_CALL_LOG}"
+    if TEST_REJECT_HIPCIM=1 install_amd_devcloud_packaged_rapids_environment \
+        "${TEST_ENV_DIR}" "${TEST_REQUIREMENTS}" >/dev/null ||
+        [ ! -f "${TEST_ENV_DIR}/preserve-this-env" ] ||
+        [ "$(wc -l < "${TEST_CALL_LOG}")" -ne 1 ] ||
+        compgen -G "${TEST_TMP_DIR}/amd-devcloud-wheels.*" >/dev/null; then
+        echo "FAILED: second wheel failure did not preserve the existing environment!" >&2
+        exit 1
+    fi
+)
+
+curl() {
+    [ "$#" -eq 15 ] &&
+        [ "${*:1:9}" = "--disable --silent --show-error --fail --proto =https --connect-timeout 15 --max-time" ] &&
+        [ "${10} ${11}" = "180 --output" ] &&
+        [ "${13} ${14}" = "--write-out %{http_code}" ] &&
+        [ "${15}" = "${AMD_DEVCLOUD_CUPY_WHEEL_URL}" ] || return 64
+    printf '%s' "${TEST_WHEEL_BYTES}" > "${12}"
+    printf '%s' "${TEST_HTTP_STATUS}"
+}
+
+TEST_WHEEL_BYTES="local AMD wheel test fixture"
+_fixture_sha256="$(printf '%s' "${TEST_WHEEL_BYTES}" | sha256sum)"
+TEST_HTTP_STATUS=302
+if _output="$(_amd_devcloud_fetch_verified_wheel "${AMD_DEVCLOUD_CUPY_WHEEL_URL}" \
+    "${_fixture_sha256%% *}" "${TEST_TMP_DIR}" 2>&1)" || [[ "${_output}" != *"without redirects"* ]]; then
+    echo "FAILED: AMD wheel verification did not reject redirect status!" >&2
     exit 1
 fi
-if grep --fixed-strings --quiet -- '--extra-index-url' "${TEST_CALL_LOG}"; then
-    echo "FAILED: setup duplicated package-index policy outside the manifest!" >&2
+TEST_HTTP_STATUS=200
+if _output="$(_amd_devcloud_fetch_verified_wheel "${AMD_DEVCLOUD_CUPY_WHEEL_URL}" \
+    "${AMD_DEVCLOUD_CUPY_WHEEL_SHA256}" "${TEST_TMP_DIR}" 2>&1)" || [[ "${_output}" != *"digest differs"* ]]; then
+    echo "FAILED: AMD wheel verification did not reject changed bytes!" >&2
     exit 1
 fi
-grep --fixed-strings --line-regexp --quiet "pip|check" "${TEST_CALL_LOG}"
+_amd_devcloud_fetch_verified_wheel "${AMD_DEVCLOUD_CUPY_WHEEL_URL}" \
+    "${_fixture_sha256%% *}" "${TEST_TMP_DIR}"
 
 TEST_PYTHON_VERSION="3.11"
 export TEST_PYTHON_VERSION

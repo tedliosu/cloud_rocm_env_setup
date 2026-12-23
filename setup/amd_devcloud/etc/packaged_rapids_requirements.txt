@@ -1,6 +1,4 @@
---extra-index-url https://pypi.amd.com/rocm-7.2.0/simple/
-
-amd-cupy==13.5.1
-amd-hipcim==25.10.0
+# Setup supplies the two verified AMD wheels as local direct input files.
+--index-url https://pypi.org/simple/
 
 -r ../../common/etc/gpu_arr_non_cupy_requirements.txt
