@@ -57,6 +57,7 @@ for _expected_line in \
     "Would record reboot phase amd_devcloud_system_upgrade_reboot" \
     "Would require the running Ubuntu Noble GA kernel" \
     "would run stage install_amd_devcloud_repository_bootstrap" \
+    "Would verify and hold the pinned AMD repository-bootstrap package" \
     "would run stage install_amd_devcloud_driver" \
     "Would record reboot phase amd_devcloud_driver_reboot" \
     "Would verify the running-kernel AMDGPU DKMS state" \

@@ -108,6 +108,7 @@ reboot_with_ack_dont_wrap \
 verify_amd_devcloud_kernel_security_floor_dont_wrap
 run_stage "${MILESTONES_DIR}" \
     "${AMD_DEVCLOUD_REPOSITORY_BOOTSTRAP_STAGE_NAME}"
+ensure_amd_devcloud_repository_bootstrap_hold_dont_wrap
 run_stage "${MILESTONES_DIR}" "${AMD_DEVCLOUD_DRIVER_STAGE_NAME}"
 reboot_with_ack_dont_wrap \
     "${MILESTONES_DIR}" "${AMD_DEVCLOUD_DRIVER_REBOOT_NAME}"

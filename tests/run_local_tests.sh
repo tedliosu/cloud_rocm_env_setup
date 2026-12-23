@@ -19,6 +19,7 @@ readonly -a LOCAL_TESTS=(
     setup/amd_devcloud/tests/kernel_security_floor_test.sh
     setup/amd_devcloud/tests/packaged_rapids_setup_test.sh
     setup/amd_devcloud/tests/post_driver_verification_test.sh
+    setup/amd_devcloud/tests/repository_bootstrap_hold_test.sh
     setup/amd_devcloud/tests/repository_bootstrap_test.sh
     setup/amd_devcloud/tests/rocm_path_config_test.sh
     setup/amd_devcloud/tests/rocm_userland_install_test.sh

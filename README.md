@@ -445,6 +445,25 @@ overlaps its existing bootstrap scope.
       through `RAPIDS_CMAKE_ROCM_ORG`. Upstream ROCmDS-cmake can load
       CPM.cmake from a cache or download it. This audit inspected source
       metadata and CMake files. It did not run a provider build.
+18. Version-stamped DevCloud repository-bootstrap upgrade evidence:
+    - On 2026-12-23, the signed Noble AMDGPU 31.60 index advertised
+      `amdgpu-install` `31.60.0.0.31600000-2407772.24.04`. A local APT
+      simulation using the three authenticated AMD feed indexes, the
+      bootstrap package's Radeon preference, and the modeled installed
+      package state selected that candidate over the pinned
+      `30.30.3.0.30300300-2327507.24.04` during ordinary `apt-get upgrade`.
+      Marking only `amdgpu-install` held kept it back in the same simulation.
+    - The experimental DevCloud setup checks that hold before the driver
+      stage, including when the repository-bootstrap milestone is already
+      complete. On an existing admitted guest, rerun setup before the next
+      ordinary APT upgrade to apply the hold. Use `apt-mark showhold amdgpu-install`
+      to inspect it.
+    - For an explicitly reviewed migration, identify the target package and
+      feeds before running `sudo apt-mark unhold amdgpu-install`. Make the
+      reviewed package and source transition together. A rerun of the old
+      recipe reapplies the hold while the old package and feeds still match,
+      and refuses a changed generation through the existing admission checks.
+      The simulation did not upgrade a live DevCloud guest.
 
 # TODOs
 
@@ -458,13 +477,6 @@ round.
 
 ### Supply-Chain Hardening
 
-- [ ] Assess whether the DevCloud repository-bootstrap `amdgpu-install`
-  package can drift through later ordinary APT upgrades after the 31.60 driver
-  source is selected:
-    - Preserve exact installed-version admission checks.
-    - Add an APT pin or hold only if the drift path is demonstrated and its
-      explicit update/unhold transition is documented; do not accumulate
-      permanent package-manager state merely as a precaution.
 - [ ] Define a bounded Python security-floor mechanism only for demonstrated
   affected dependencies:
     - Use constraints when the rule is "if this transitive package is present,

@@ -432,6 +432,11 @@ Preserve these boundaries:
   not inherit avoidable package stomping. Refuse source drift, conflicting
   single-version or mixed ROCm package state, and unreviewed driver or firmware
   generations instead of attempting an automatic migration or cleanup.
+- Hold only the exact installed DevCloud `amdgpu-install` bootstrap package
+  before the driver stage. Run the hold check outside the bootstrap milestone
+  so an existing admitted checkout gets the same protection on rerun.
+  Preserve unexpected package versions or selections. Unhold only as part of
+  an explicitly reviewed repository-generation transition.
 - Treat the ROCm 7.2.3 system packages and the pinned Python 3.12
   `amd-cupy` and `amd-hipcim` wheels from AMD's ROCm 7.2.0 index as one
   deliberately observed packaged recipe. Download those wheels directly

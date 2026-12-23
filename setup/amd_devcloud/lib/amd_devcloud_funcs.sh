@@ -498,6 +498,45 @@ install_amd_devcloud_repository_bootstrap() (
     echo "Pinned ROCm repository bootstrap and AMDGPU driver source installed and verified."
 )
 
+# Usage: ensure_amd_devcloud_repository_bootstrap_hold_dont_wrap
+# Returns: 0 for a plan or a verified hold on the exact installed bootstrap.
+ensure_amd_devcloud_repository_bootstrap_hold_dont_wrap() {
+    if [ "${SHOW_PLAN_ONLY:-0}" -eq 1 ]; then
+        echo "[PLAN ONLY] Would verify and hold the pinned AMD repository-bootstrap package."
+        return 0
+    fi
+
+    # Keep the dpkg field syntax literal.
+    # shellcheck disable=SC2016
+    local _format='${db:Status-Want}\t${db:Status-Eflag}\t${db:Status-Status}\t${Version}\n'
+    local _expected=$'\tok\tinstalled\t'"${AMD_DEVCLOUD_REPOSITORY_BOOTSTRAP_PACKAGE_VERSION}"
+    local _installed_state
+    if ! _installed_state="$(dpkg-query --show --showformat="${_format}" amdgpu-install)"; then
+        echo "ERROR: unable to read the AMD repository-bootstrap package selection!" >&2
+        return 1
+    fi
+    case "${_installed_state}" in
+        "hold${_expected}")
+            return 0
+            ;;
+        "install${_expected}")
+            ;;
+        *)
+            printf 'ERROR: refusing to hold amdgpu-install with unexpected dpkg state %q.\n' \
+                "${_installed_state}" >&2
+            return 1
+            ;;
+    esac
+    if ! sudo --set-home apt-mark hold amdgpu-install; then
+        echo "ERROR: unable to hold the pinned AMD repository-bootstrap package!" >&2
+        return 1
+    fi
+    if ! _installed_state="$(dpkg-query --show --showformat="${_format}" amdgpu-install)" ||
+        [ "${_installed_state}" != "hold${_expected}" ]; then
+        echo "ERROR: the hold on the exact AMD repository-bootstrap version could not be verified!" >&2
+        return 1
+    fi
+}
 # Report the running DevCloud Noble GA kernel release and installed image
 #     package version as one tab-separated record.
 # Usage: _amd_devcloud_running_ga_kernel_package_state
