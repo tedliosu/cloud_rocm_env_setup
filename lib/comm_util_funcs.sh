@@ -31,6 +31,28 @@ DEFAULT_OUTPUT_POLICY=\"ACCEPT\"
 DEFAULT_FORWARD_POLICY=\"DROP\"
 DEFAULT_APPLICATION_POLICY=\"SKIP\""
 
+# Usage: verify_git_checkout_commit <checkout_directory> <expected_commit>
+# Returns: 0 only when HEAD matches the expected commit.
+verify_git_checkout_commit() {
+    local _actual_commit
+    if ! _actual_commit="$(git -C "$1" rev-parse --verify HEAD)" ||
+        [ "${_actual_commit}" != "$2" ]; then
+        printf 'ERROR: checkout %s expected commit %s, observed %s.\n' \
+            "$1" "$2" "${_actual_commit:-unavailable}" >&2
+        return 1
+    fi
+}
+
+# Usage: clone_pinned_git_source <repository_url> <commit> <checkout_directory>
+# Returns: 0 after a direct clone and verified detached checkout.
+clone_pinned_git_source() {
+    if ! git clone --no-checkout --config http.followRedirects=false -- "$1" "$3" ||
+        ! git -C "$3" checkout --detach "$2"; then
+        return 1
+    fi
+    verify_git_checkout_commit "$3" "$2"
+}
+
 # Validate and canonicalize one ROCm root reported by a trusted selector such
 #     as the hipconfig found through the caller-selected PATH.
 # Usage: canonicalize_rocm_root <reported_rocm_root>

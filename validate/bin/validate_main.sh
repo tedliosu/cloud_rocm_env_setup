@@ -124,7 +124,7 @@ source "${DEEP_LEARN_VIRTENV_DIR}/${_ACTIV_SRC_SCRIPT_RELPATH}"
 python3 "${LIB_DIR_ABS_PATH}/torchcodec_cpu_abi_smoke.py"
 python3 "${LIB_DIR_ABS_PATH}/torchvision_vit_resnet_abi_smoke.py"
 validate_basic_triton "${CURR_HOME_DIR}/${TRITON_REPO_LOCAL_DIRNAME}" \
-    "${TRITON_REPO_UPSTREAM_TAG}" "${TRITON_EXAMP_PATCH_PATH}"
+    "${TRITON_REPO_UPSTREAM_TAG}" "${TRITON_REPO_UPSTREAM_COMMIT}" "${TRITON_EXAMP_PATCH_PATH}"
 deactivate
 _ONEAPI_TBB_LIBPATHS="/opt/intel/oneapi/tbb/${ONEAPI_TBB_PIN_VER}/lib"
 _ONEAPI_TBB_LIBPATHS="${_ONEAPI_TBB_LIBPATHS}:/opt/intel/oneapi/tcm/${ONEAPI_TCM_PIN_VER}/lib"

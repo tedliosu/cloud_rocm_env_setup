@@ -832,9 +832,34 @@ ensure_base_dl_virtualenv() {
 
 }
 
+# Usage: _update_pinned_cupy_submodules <verified_cupy_checkout>
+# Returns: 0 after checking the submodule sources and checking out their gitlinks.
+_update_pinned_cupy_submodules() {
+    local _submodules
+    local _expected_submodules
+    _expected_submodules='submodule.third_party/cccl.path third_party/cccl
+submodule.third_party/cccl.url https://github.com/NVIDIA/cccl.git
+submodule.third_party/jitify.path third_party/jitify
+submodule.third_party/jitify.url https://github.com/NVIDIA/jitify.git
+submodule.third_party/dlpack.path third_party/dlpack
+submodule.third_party/dlpack.url https://github.com/dmlc/dlpack.git
+submodule.third_party/xsf.path third_party/xsf
+submodule.third_party/xsf.url https://github.com/scipy/xsf.git'
+    if ! _submodules="$(git -C "$1" config --file .gitmodules --get-regexp '^submodule\.')"; then
+        echo "ERROR: unable to read the reviewed CuPy submodule configuration!" >&2
+        return 1
+    fi
+    if [ "${_submodules}" != "${_expected_submodules}" ]; then
+        echo "ERROR: CuPy submodule paths or sources differ from the reviewed checkout!" >&2
+        return 1
+    fi
+    git -C "$1" -c http.followRedirects=false submodule update --init --checkout -- \
+        third_party/cccl third_party/jitify third_party/dlpack third_party/xsf
+}
+
 # Install GPGPU python arrays projects' required packages into a virtualenv
 # Usage: ensure_gpu_arr_virtualenv <gpu_arr_virtenv_dirpath> <cloned_cupy_dirpath> \
-#            <non_cupy_requirements_txt_path> <cupy_version_tag> <cupy_build_log_path>
+#            <non_cupy_requirements_txt_path> <cupy_commit> <cupy_build_log_path>
 ensure_gpu_arr_virtualenv() {
 
     local _reported_rocm_root
@@ -856,9 +881,10 @@ ensure_gpu_arr_virtualenv() {
     pip install --upgrade pip
     pip install --requirement "$3"
     test -d "$2" && guarded_rm_rf "$2"
-    git clone https://github.com/cupy/cupy.git "$2"
-    git -C "$2" -c advice.detachedHead=false checkout "$4"
-    git -C "$2" submodule update --init --recursive
+    if ! clone_pinned_git_source https://github.com/cupy/cupy.git "$4" "$2" ||
+        ! _update_pinned_cupy_submodules "$2"; then
+        return 1
+    fi
     HCC_AMDGPU_TARGET="$(detect_amd_smi_gpu_arch 0)" || {
         echo "FAILED to detect GFX Version of ROCm device 0!" >&2
         exit 1
@@ -922,14 +948,14 @@ ensure_gpu_arr_virtualenv() {
 
 # Install ComfyUI's required packages into a virtualenv
 # Usage: ensure_comfyui_virtualenv <deep_learning_virtenv_dirpath> <comfyui_clone_dir_path> \
-#            <comfyui_version_tag> <torch_specific_requirements_txt_path> <non_torch_requirements_txt_path> \
+#            <comfyui_commit> <torch_specific_requirements_txt_path> <non_torch_requirements_txt_path> \
 #            <before_comfyui_install_pip_freeze_path> <after_comfyui_install_pip_freeze_path>
 ensure_comfyui_virtualenv() {
 
     test -d "$2" && guarded_rm_rf "$2"
-    git clone https://github.com/Comfy-Org/ComfyUI.git "$2"
-    git -C "$2" -c advice.detachedHead=false checkout "$3"
-    git -C "$2" submodule update --init --recursive
+    if ! clone_pinned_git_source https://github.com/Comfy-Org/ComfyUI.git "$3" "$2"; then
+        return 1
+    fi
     # Parameterized source since this function encapsulate setup logic invariants
     # shellcheck disable=SC1090,SC1091
     . "$1/bin/activate"

@@ -111,6 +111,10 @@ cases while keeping its support and maintenance surface deliberately bounded.
   AMD wheels without redirects and verifies their digests. Pip resolves the
   verified local wheels and remaining requirements together, with PyPI as
   the index declared by the recipe.
+  Setup and validation check the reviewed commits for CuPy, ComfyUI, Triton,
+  hipCollections, and ROCmDS-cmake before using their source. The direct Git
+  clones refuse HTTP redirects, and setup checks CuPy's four submodule
+  sources before fetching their parent-pinned commits.
 - Project-specific ROCm library and runtime selection remains process-scoped:
     - Setup does not add project ROCm paths to system dynamic-loader configuration or run `ldconfig` merely to make them globally visible.
     - Setup does not persist `LD_LIBRARY_PATH`, `ROCM_HOME`, `ROCM_PATH`, `HIP_PATH`, or similar runtime and build-selection variables in shell startup files.
@@ -418,8 +422,8 @@ overlaps its existing bootstrap scope.
       [ComfyUI `v0.19.0`](https://github.com/Comfy-Org/ComfyUI/commit/acd718598eca0b944a1a7a82072a9dec40d3d4f7)
       at `acd718598eca0b944a1a7a82072a9dec40d3d4f7`, and
       [Triton `v3.6.0`](https://github.com/triton-lang/triton/commit/7c56a5e40f7fd928dfd5c72902d5def0097db73a)
-      at `7c56a5e40f7fd928dfd5c72902d5def0097db73a`. These are candidate
-      commit pins for the existing tags.
+      at `7c56a5e40f7fd928dfd5c72902d5def0097db73a`. The checkout checks
+      use these commit IDs.
     - The CuPy tree pins four submodules from `NVIDIA/cccl`,
       `NVIDIA/jitify`, `dmlc/dlpack`, and `scipy/xsf`. The four pinned
       submodule trees contain no nested Git submodules. The inspected
@@ -449,16 +453,6 @@ round.
 
 ### Supply-Chain Hardening
 
-- [ ] Enforce the reviewed repository and revision for the current source
-  checkouts, using the [source checkout audit](#additional-notes):
-    - Review the candidate commits for CuPy, ComfyUI, and Triton and verify
-      the checkout against the selected commit before building or running
-      upstream code.
-    - Use the exact reviewed repository URLs, including the confirmed
-      canonical ROCmDS-cmake repository with its existing commit.
-    - Verify CuPy's recorded submodule sources before fetching them and keep
-      their parent-pinned commits. Drop unnecessary recursive submodule
-      updates for the pinned trees without submodules.
 - [ ] Make the pinned CMake stage handle existing state intentionally:
     - Skip when the installed CMake version exactly matches the selected pin.
     - Refuse a different installed version with a clear diagnostic instead of

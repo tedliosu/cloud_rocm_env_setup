@@ -33,12 +33,15 @@ virtualenv() {
     printf '%s\n' 'deactivate() { :; }' > "$1/bin/activate"
 }
 
-git() {
-    if [ "$#" -eq 3 ] && [ "$1" = "clone" ]; then
-        mkdir --parents "$3/dist"
-        touch "$3/dist/cupy-test.whl"
-    fi
-    return 0
+clone_pinned_git_source() {
+    [ "$#" -eq 3 ] && [ "$1" = "https://github.com/cupy/cupy.git" ] &&
+        [ "$2" = "fixture-commit" ] && [ "$3" = "${TEST_CUPY_DIR}" ] || return 64
+    mkdir --parents "$3/dist"
+    touch "$3/dist/cupy-test.whl"
+}
+
+_update_pinned_cupy_submodules() {
+    [ "$#" -eq 1 ] && [ "$1" = "${TEST_CUPY_DIR}" ]
 }
 
 hipconfig() {
@@ -110,7 +113,7 @@ run_failure_scenario() {
     (
         set -e
         ensure_gpu_arr_virtualenv "${TEST_ENV_DIR}" "${TEST_CUPY_DIR}" \
-            /test/requirements.txt v-test "${TEST_BUILD_LOG}"
+            /test/requirements.txt fixture-commit "${TEST_BUILD_LOG}"
     ) >"${_output_file}" 2>&1
     SCENARIO_STATUS="$?"
     set -e

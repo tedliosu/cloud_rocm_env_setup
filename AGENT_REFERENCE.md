@@ -94,9 +94,19 @@ privilege, persistence, and reproducibility role.
   silently satisfying a direct project requirement without bypassing ordinary
   upstream dependency metadata or inventing a custom resolver.
 - For cloned repositories and repository-hosted assets, constrain the expected
-  hosting service, owner or organization, repository path, and immutable tag or
-  commit when privilege or reproducibility warrants it. A similarly named
-  repository or organization is not interchangeable with the reviewed source.
+  hosting service, owner or organization, and repository path. A similarly
+  named repository or organization is not interchangeable with the reviewed
+  source. Pin the full commit ID when privilege or reproducibility warrants it.
+    - For a release-based pin, choose the upstream release tag from the
+      canonical repository. In a checkout with that tag freshly fetched from
+      the canonical repository, resolve the exact tag ref with
+      `git rev-parse --verify 'refs/tags/<tag>^{commit}'`. Record the release
+      tag beside the full commit ID so reviewers can verify the mapping
+      when the pin changes. Automated checkout must use or verify that
+      commit before building or running upstream code.
+    - A deliberate commit-only pin, such as hipCollections, may identify a
+      revision without a release tag. Record why that exact revision was
+      selected.
 - Do not make vendoring the default. A justified vendored snapshot still owns
   provenance, licensing and notices, vulnerability and update tracking,
   staleness, repository size, and long-term maintenance. Use it only for a

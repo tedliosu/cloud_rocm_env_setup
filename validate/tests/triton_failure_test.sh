@@ -32,10 +32,17 @@ set +e
 (
     set -e
     git() {
-        if [ "$#" -ge 3 ] && [ "$3" = "clone" ]; then
-            mkdir --parents "${TRITON_DIR}"
-        fi
-        return 0
+        case "$*" in
+            "-c advice.detachedHead=false clone --config http.followRedirects=false --filter=blob:none --sparse --branch v-test -- https://github.com/triton-lang/triton.git ${TRITON_DIR}")
+                mkdir --parents "${TRITON_DIR}"
+                ;;
+            "-C ${TRITON_DIR} rev-parse --verify HEAD")
+                printf '%s\n' fixture-commit
+                ;;
+            "-C ${TRITON_DIR} sparse-checkout set python/tutorials"|"-C ${TRITON_DIR} apply /test/tutorial.patch")
+                ;;
+            *) return 64 ;;
+        esac
     }
     python3() {
         touch "${PYTHON_CALLED_MARKER}"
@@ -45,7 +52,7 @@ set +e
         touch "${CLEANUP_CALLED_MARKER}"
     }
 
-    validate_basic_triton "${TRITON_DIR}" v-test /test/tutorial.patch
+    validate_basic_triton "${TRITON_DIR}" v-test fixture-commit /test/tutorial.patch
     touch "${LATER_STAGE_MARKER}"
 ) >"${VALIDATION_OUTPUT}" 2>&1
 validation_status="$?"
@@ -74,4 +81,36 @@ if [ -e "${LATER_STAGE_MARKER}" ]; then
     exit 1
 fi
 
-echo "PASSED Triton validator failure-propagation test!"
+set +e
+(
+    git() {
+        case "$*" in
+            "-c advice.detachedHead=false clone --config http.followRedirects=false --filter=blob:none --sparse --branch v-test -- https://github.com/triton-lang/triton.git ${TRITON_DIR}")
+                ;;
+            "-C ${TRITON_DIR} rev-parse --verify HEAD")
+                printf '%s\n' moved-tag-commit
+                ;;
+            *)
+                touch "${LATER_STAGE_MARKER}"
+                return 64
+                ;;
+        esac
+    }
+    python3() {
+        touch "${LATER_STAGE_MARKER}"
+    }
+    guarded_rm_rf() {
+        # Use a fresh fixture state for this invocation.
+        rm --recursive --force -- "${TRITON_DIR}"
+    }
+    validate_basic_triton "${TRITON_DIR}" v-test fixture-commit /test/tutorial.patch
+) >"${VALIDATION_OUTPUT}" 2>&1
+validation_status="$?"
+set -e
+if [ "${validation_status}" -ne 1 ] || [ -e "${LATER_STAGE_MARKER}" ] ||
+    ! grep --fixed-strings --quiet "expected commit fixture-commit, observed moved-tag-commit" "${VALIDATION_OUTPUT}"; then
+    echo "FAILED: Triton tag drift did not stop before patching or executing the tutorial!" >&2
+    exit 1
+fi
+
+echo "PASSED Triton validator failure and moved-tag tests!"

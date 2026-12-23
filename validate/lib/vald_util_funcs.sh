@@ -229,19 +229,20 @@ validate_packaged_amd_rapids_env() (
 
 # Validate Triton JIT works and resulting kernel runs using upstream Triton fp16 GEMM
 #     tutorial code
-# Usage: validate_basic_triton <cloned_triton_repo_dirpath> <cloned_triton_repo_branch_id> \
-#                              <gemm_tutorial_patch_path>
+# Usage: validate_basic_triton <cloned_triton_repo_dirpath> <triton_tag> \
+#                              <triton_commit> <gemm_tutorial_patch_path>
 validate_basic_triton() {
 
     _tutorials_dirpath="python/tutorials"
     _test_common_str_triton="Triton fp16 matmul tutorial based smoke test!"
     test -d "$1" && guarded_rm_rf "$1"
-    git -c advice.detachedHead=false clone \
-              --filter=blob:none --sparse --branch "$2" \
-              https://github.com/triton-lang/triton.git "$1"
-    git -C "$1" -c advice.detachedHead=false \
-                 sparse-checkout set "${_tutorials_dirpath}"
-    git -C "$1" apply "$3"
+    if ! git -c advice.detachedHead=false clone --config http.followRedirects=false \
+        --filter=blob:none --sparse --branch "$2" -- https://github.com/triton-lang/triton.git "$1" ||
+        ! verify_git_checkout_commit "$1" "$3" ||
+        ! git -C "$1" sparse-checkout set "${_tutorials_dirpath}" ||
+        ! git -C "$1" apply "$4"; then
+        return 1
+    fi
     if python3 "$1/${_tutorials_dirpath}/03-matrix-multiplication.py"; then
         guarded_rm_rf "$1"
         echo "PASSED ${_test_common_str_triton}"
@@ -290,13 +291,13 @@ validate_basic_hipco() {
     _example_bin_name="STATIC_MAP_HOST_BULK_EXAMPLE"
     _test_common_str="'${_example_bin_name}' hipCollections smoke test!"
     test -d "$1" && guarded_rm_rf "$1"
-    git clone https://github.com/ROCm/hipCollections.git "$1"
-    git -C "$1" -c advice.detachedHead=false checkout "$2"
-    git -C "$1" submodule update --init --recursive
+    if ! clone_pinned_git_source https://github.com/ROCm/hipCollections.git "$2" "$1"; then
+        return 1
+    fi
     test -d "$5" && guarded_rm_rf "$5"
-    git clone https://github.com/ROCm-DS/ROCmDS-cmake.git "$5"
-    git -C "$5" -c advice.detachedHead=false checkout "$6"
-    git -C "$5" submodule update --init --recursive
+    if ! clone_pinned_git_source https://github.com/AMD-Ecosystem/ROCmDS-cmake.git "$6" "$5"; then
+        return 1
+    fi
     git -C "$5" apply "$7"
     if [ -z "${_rocm_home}" ]; then
         echo "FAILED: canonical ROCm home was not supplied!" >&2
