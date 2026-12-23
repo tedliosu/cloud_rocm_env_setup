@@ -28,6 +28,7 @@ readonly -a LOCAL_TESTS=(
     setup/common/tests/cupy_wheel_failure_test.sh
     setup/common/tests/group_relogin_test.sh
     setup/common/tests/guarded_rm_rf_test.sh
+    setup/common/tests/kitware_bootstrap_key_test.sh
     setup/common/tests/os_release_check_test.sh
     setup/common/tests/reboot_ack_test.sh
     setup/common/tests/rocm_sanity_test.sh

@@ -99,6 +99,9 @@ cases while keeping its support and maintenance surface deliberately bounded.
   Mutable network content is not piped directly into a privileged shell, and
   selected unexpected origin, redirect, digest, or package-metadata changes
   fail closed for manual review.
+  The initial Kitware signing-key download refuses redirects and checks the
+  reviewed artifact digest before installing the keyring. After bootstrap,
+  the `kitware-archive-keyring` package manages the keyring through APT.
 - Project-specific ROCm library and runtime selection remains process-scoped:
     - Setup does not add project ROCm paths to system dynamic-loader configuration or run `ldconfig` merely to make them globally visible.
     - Setup does not persist `LD_LIBRARY_PATH`, `ROCM_HOME`, `ROCM_PATH`, `HIP_PATH`, or similar runtime and build-selection variables in shell startup files.
@@ -403,10 +406,10 @@ overlaps its existing bootstrap scope.
 
 ### Supply-Chain Hardening
 
-- [ ] Replace the current Kitware and Intel signing-key streams with controlled
-  unprivileged downloads, exact expected origins and redirect behavior, and
-  reviewed key fingerprints or artifact digests before installing system trust
-  state. Preserve the existing package-source and provider boundaries.
+- [ ] Replace the Intel signing-key stream with a controlled unprivileged
+  download, an exact expected origin and redirect policy, and a reviewed
+  key fingerprint or artifact digest before installing system trust state.
+  Preserve the existing package-source and provider boundaries.
 - [ ] Give the optional fastfetch release path an explicit reviewed version,
   canonical repository identity, redirect policy, and artifact verification,
   or skip it when those checks cannot be maintained. Do not make it a required
@@ -419,8 +422,7 @@ overlaps its existing bootstrap scope.
   repository, and immutable-ref contracts where reproducibility warrants them.
   Keep this bounded to current dependencies; do not adopt vendoring or a
   general dependency framework by default.
-- [ ] Make the pinned CMake stage handle existing state intentionally while
-  hardening the Kitware trust path:
+- [ ] Make the pinned CMake stage handle existing state intentionally:
     - Skip when the installed CMake version exactly matches the selected pin.
     - Refuse a different installed version with a clear diagnostic instead of
       relying on incidental APT downgrade or conflict behavior.

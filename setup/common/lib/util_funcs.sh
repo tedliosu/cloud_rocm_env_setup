@@ -649,6 +649,42 @@ reboot_once_dont_wrap() {
     reboot_with_ack_dont_wrap "$1" reboot_once_dont_wrap
 }
 
+# Usage: _install_kitware_bootstrap_key <system_keyring_path>
+# Returns: 0 after installing the exact verified key, or nonzero on failure.
+_install_kitware_bootstrap_key() (
+
+    local _kitware_key_url="https://apt.kitware.com/keys/kitware-archive-latest.asc"
+    # Exact artifact inspected against Kitware's published primary fingerprint
+    # 4DBEBE3EEC96E7B8C6EC5BE99E92FDC6C5B9BA75.
+    local _kitware_key_sha256="801bc629e356c3c96f184351272914222ce427777400fa7d1baed3ab180b3e3b"
+    if ! _kitware_key_dir="$(mktemp --directory --tmpdir kitware-bootstrap-key.XXXXXX)"; then
+        echo "ERROR: unable to create temporary storage for the Kitware signing key!" >&2
+        return 1
+    fi
+    readonly _kitware_key_dir
+    trap 'rm --recursive --force -- "${_kitware_key_dir}"' EXIT
+
+    local _armored_key="${_kitware_key_dir}/archive.asc"
+    local _keyring="${_kitware_key_dir}/archive.gpg"
+    if ! wget --no-config --https-only --max-redirect=0 --timeout=20 --tries=1 \
+        --output-document="${_armored_key}" "${_kitware_key_url}"; then
+        echo "ERROR: unable to download the Kitware signing key from the reviewed URL without redirects!" >&2
+        return 1
+    fi
+    if ! printf '%s  archive.asc\n' "${_kitware_key_sha256}" |
+        (cd -- "${_kitware_key_dir}" && sha256sum --check --status); then
+        echo "ERROR: Kitware signing-key digest differs from the reviewed artifact!" >&2
+        return 1
+    fi
+    if ! gpg --no-options --homedir "${_kitware_key_dir}" --batch \
+        --output "${_keyring}" --dearmor "${_armored_key}"; then
+        echo "ERROR: unable to convert the verified Kitware signing key!" >&2
+        return 1
+    fi
+
+    sudo --set-home install --owner=root --group=root --mode=0644 -- "${_keyring}" "$1"
+)
+
 # up-to-date CMake setup, assuming Ubuntu
 # Usage: ensure_pinned_cmake <ubuntu_distro_codename> <cmake_pinned_version>
 ensure_pinned_cmake() {
@@ -661,10 +697,10 @@ ensure_pinned_cmake() {
     # shellcheck disable=SC2086
     dpkg --status ${_prereq_pkgs} >/dev/null 2>&1 || \
         sudo --set-home apt-get install --assume-yes ${_prereq_pkgs}
-    test -f "${_kitware_test_file}" ||
-        wget --quiet --output-document=- \
-            https://apt.kitware.com/keys/kitware-archive-latest.asc |
-                gpg --dearmor - | sudo --set-home tee "${_kitware_signing_file}" >/dev/null
+    if ! test -f "${_kitware_test_file}" &&
+        ! _install_kitware_bootstrap_key "${_kitware_signing_file}"; then
+        return 1
+    fi
     echo "deb ${_signed_by_str} https://apt.kitware.com/ubuntu/ $1 main" |
         sudo --set-home tee /etc/apt/sources.list.d/kitware.list >/dev/null
     sudo --set-home apt-get update
