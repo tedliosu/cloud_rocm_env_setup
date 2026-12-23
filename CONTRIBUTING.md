@@ -24,8 +24,9 @@ Before filing an issue, read the relevant part of the top-level `README.md`,
 search for an existing report, and identify the exact commit reviewed or
 tested. Ordinary issue reporters do not need to read all of `AGENTS.md`, locate
 the responsible source file, or diagnose the cause. Reviewers examining
-implementation contracts should also consult [AGENTS.md](AGENTS.md);
-test-focused reviewers may start with the [testing guide](tests/README.md).
+implementation contracts should also consult [AGENTS.md](AGENTS.md) and follow
+its links for the area under review. Test-focused reviewers may start with
+the [testing guide](tests/README.md).
 
 A useful report includes:
 
@@ -127,7 +128,9 @@ Assigned review lens: <specific subsystem or concern>
 Before reviewing:
 1. Inspect the current Git state at the exact review target.
 2. Read the complete top-level README.md, AGENTS.md, and CONTRIBUTING.md.
-3. Treat the repository as authoritative; do not reconstruct policy from
+3. Follow the AGENTS.md orientation links and read the applicable sections of
+   AGENT_REFERENCE.md before reviewing the assigned subsystem.
+4. Treat the repository as authoritative; do not reconstruct policy from
    unrelated chat history.
 
 Boundaries:
@@ -151,7 +154,7 @@ Review priorities:
 - dependency and package-source ownership;
 - canonical origins, redirect behavior, exact release identity, artifact
   verification, and privilege transitions for external inputs;
-- contradictions between code, tests, README.md, and AGENTS.md;
+- contradictions between code, tests, and the README or agent instructions;
 - missing tests only where they protect a meaningful repository contract; and
 - provenance or licensing concerns supported by specific evidence.
 

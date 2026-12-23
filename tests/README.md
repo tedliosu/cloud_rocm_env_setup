@@ -70,8 +70,8 @@ behavior where practical; kernel, device, driver, and package-manager claims
 ultimately require provider acceptance.
 
 The suite intentionally remains plain shell at its current scale. Detailed
-test-validity rules and the concrete triggers for reconsidering Bats are in
-[AGENTS.md](../AGENTS.md).
+test-validity rules and the concrete triggers for reconsidering Bats are in the
+[validation and evidence rules](../AGENT_REFERENCE.md#validation-and-evidence-rules).
 
 ## Where Tests Live
 
