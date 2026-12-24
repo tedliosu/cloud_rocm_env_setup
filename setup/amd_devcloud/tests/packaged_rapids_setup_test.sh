@@ -63,8 +63,9 @@ printf '%s\n' \
 printf '%s\n' \
     '#!/bin/bash' \
     'set -euo pipefail' \
-    'if [ "${1:-} ${2:-}" = "install --requirement" ]; then' \
-    '    [ "$#" -eq 5 ] && [ -f "$4" ] && [ -f "$5" ] || exit 1' \
+    'if [ "${1:-}" = "install" ]; then' \
+    '    [ "$#" -eq 7 ] && [ "$2" = --constraint ] && [ -f "$3" ] &&' \
+    '        [ "$4" = --requirement ] && [ -f "$6" ] && [ -f "$7" ] || exit 1' \
     'fi' \
     'printf "pip" >> "${TEST_CALL_LOG}"' \
     'printf "|%s" "$@" >> "${TEST_CALL_LOG}"' \
@@ -76,6 +77,8 @@ export PATH="${TEST_BIN_DIR}:${PATH}"
 
 # shellcheck source=../lib/amd_devcloud_vars.sh
 . "${SCRIPT_DIR}/../lib/amd_devcloud_vars.sh"
+# shellcheck source=../../common/lib/shared_vars.sh
+. "${SCRIPT_DIR}/../../common/lib/shared_vars.sh"
 # shellcheck source=../lib/amd_devcloud_funcs.sh
 . "${SCRIPT_DIR}/../lib/amd_devcloud_funcs.sh"
 
@@ -116,7 +119,8 @@ guarded_rm_rf() {
     _hipcim_wheel="${_calls[1]#wheel|}"
     _expected_calls="wheel|${_cupy_wheel}"$'\n'"wheel|${_hipcim_wheel}"$'\n'
     _expected_calls+="verified-pip-venv|${TEST_ENV_DIR}"$'\n'
-    _expected_calls+="pip|install|--requirement|${TEST_REQUIREMENTS}|${_cupy_wheel}|${_hipcim_wheel}"$'\n'"pip|check"
+    _expected_calls+="pip|install|--constraint|${PYTHON_SECURITY_CONSTRAINTS_PATH}"
+    _expected_calls+="|--requirement|${TEST_REQUIREMENTS}|${_cupy_wheel}|${_hipcim_wheel}"$'\n'"pip|check"
     if [[ "${_cupy_wheel}" != "${TEST_TMP_DIR}"/amd-devcloud-wheels.*/"${AMD_DEVCLOUD_CUPY_WHEEL_URL##*/}" ||
         "${_hipcim_wheel}" != "${_cupy_wheel%/*}/${AMD_DEVCLOUD_HIPCIM_WHEEL_URL##*/}" ]] ||
         [ "$(<"${TEST_CALL_LOG}")" != "${_expected_calls}" ] ||

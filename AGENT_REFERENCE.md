@@ -219,6 +219,12 @@ package-manager bypasses. When a reviewed security floor applies only if a
 transitive package is present, prefer a constraints input over making that
 package an artificial direct workload requirement; do not create a general
 security constraints file without concrete affected packages and versions.
+Apply the reviewed [runtime constraints](setup/common/etc/python_security_constraints.txt)
+to repository-owned pip workload resolution, including optional stages.
+Keep advisory references with the floors and preserve the owning index for
+each stage. A constraints file limits the packages pip selects in that
+transaction. Treat inspection of already-completed environments, separately
+isolated build dependencies, and bundled dependencies as distinct evidence.
 Create new Ubuntu workload environments with the APT-managed
 `python3-virtualenv` tool, with seed downloads and periodic seed updates
 disabled. Fetch the reviewed pip wheel from its pinned HTTPS URL without

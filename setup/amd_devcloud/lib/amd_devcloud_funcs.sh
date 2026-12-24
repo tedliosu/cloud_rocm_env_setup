@@ -907,7 +907,7 @@ install_amd_devcloud_packaged_rapids_environment() (
     # Intentional variable path sourcing; the subshell keeps activation local.
     # shellcheck disable=SC1090,SC1091
     . "${_virtualenv_dir}/bin/activate"
-    pip install --requirement "${_requirements_file}" \
+    pip install --constraint "${PYTHON_SECURITY_CONSTRAINTS_PATH}" --requirement "${_requirements_file}" \
         "${_amd_wheel_dir}/${AMD_DEVCLOUD_CUPY_WHEEL_URL##*/}" \
         "${_amd_wheel_dir}/${AMD_DEVCLOUD_HIPCIM_WHEEL_URL##*/}"
     pip check

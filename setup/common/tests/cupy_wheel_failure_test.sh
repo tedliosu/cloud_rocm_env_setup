@@ -25,6 +25,8 @@ trap cleanup EXIT
 # util_funcs.sh resolves its global helper relative to a setup entry point's
 # working directory, so reproduce that sourcing layout from this test directory.
 cd "${SCRIPT_DIR}"
+# shellcheck source=../lib/shared_vars.sh
+. "../lib/shared_vars.sh"
 # shellcheck source=../lib/util_funcs.sh
 . "../lib/util_funcs.sh"
 
@@ -73,6 +75,7 @@ pip() {
     local _line_number
 
     if [ "$#" -ge 3 ] && [ "$1" = "--log" ] && [ "$3" = "wheel" ]; then
+        [ "$4" = "--constraint" ] && [ "$5" = "${PYTHON_SECURITY_CONSTRAINTS_PATH}" ] || return 64
         _log_path="$2"
         if [ "${TEST_PIP_MODE}" = "build_failure" ]; then
             for ((_line_number = 1; _line_number <= 100; _line_number++)); do
@@ -83,8 +86,9 @@ pip() {
         printf 'successful build log\n' >> "${_log_path}"
         return 0
     fi
-    if [ "$#" -eq 2 ] && [ "$1" = "install" ] &&
-        [ "$2" = "${TEST_CUPY_DIR}/dist/cupy-test.whl" ]; then
+    if [ "$#" -eq 4 ] && [ "$1" = "install" ] && [ "$2" = "--constraint" ] &&
+        [ "$3" = "${PYTHON_SECURITY_CONSTRAINTS_PATH}" ] &&
+        [ "$4" = "${TEST_CUPY_DIR}/dist/cupy-test.whl" ]; then
         touch "${INSTALL_CALLED_MARKER}"
         if [ "${TEST_PIP_MODE}" = "install_failure" ]; then
             return 24

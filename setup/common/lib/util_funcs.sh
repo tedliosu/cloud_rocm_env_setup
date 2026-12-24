@@ -877,9 +877,11 @@ ensure_base_dl_virtualenv() {
     # Parameterized source since this function encapsulate setup logic invariants
     # shellcheck disable=SC1090,SC1091
     . "$1/bin/activate"
-    pip install --requirement "$3" --index-url "https://download.pytorch.org/whl/rocm$2"
-    pip install "torchcodec==$5" --index-url="https://download.pytorch.org/whl/cpu"
-    pip install --requirement "$4"
+    pip install --constraint "${PYTHON_SECURITY_CONSTRAINTS_PATH}" \
+        --requirement "$3" --index-url "https://download.pytorch.org/whl/rocm$2"
+    pip install --constraint "${PYTHON_SECURITY_CONSTRAINTS_PATH}" \
+        "torchcodec==$5" --index-url="https://download.pytorch.org/whl/cpu"
+    pip install --constraint "${PYTHON_SECURITY_CONSTRAINTS_PATH}" --requirement "$4"
     deactivate
 
 }
@@ -921,7 +923,7 @@ ensure_gpu_arr_virtualenv() {
     # Parameterized source since this function encapsulate setup logic invariants
     # shellcheck disable=SC1090,SC1091
     . "$1/bin/activate"
-    pip install --requirement "$3"
+    pip install --constraint "${PYTHON_SECURITY_CONSTRAINTS_PATH}" --requirement "$3"
     test -d "$2" && guarded_rm_rf "$2"
     if ! clone_pinned_git_source https://github.com/cupy/cupy.git "$4" "$2" ||
         ! _update_pinned_cupy_submodules "$2"; then
@@ -965,7 +967,8 @@ ensure_gpu_arr_virtualenv() {
         return 1
     fi
     echo "Building CuPy wheel; verbose build log: '$5'"
-    if pip --log "$5" wheel --wheel-dir "$2/dist" "$2"; then
+    if pip --log "$5" wheel --constraint "${PYTHON_SECURITY_CONSTRAINTS_PATH}" \
+        --wheel-dir "$2/dist" "$2"; then
         echo "CuPy wheel build completed; verbose build log: '$5'"
     else
         _cupy_wheel_status="$?"
@@ -976,7 +979,7 @@ ensure_gpu_arr_virtualenv() {
         fi
         return "${_cupy_wheel_status}"
     fi
-    if pip install "$2/dist"/cupy*.whl; then
+    if pip install --constraint "${PYTHON_SECURITY_CONSTRAINTS_PATH}" "$2/dist"/cupy*.whl; then
         guarded_rm_rf "$2"
     else
         _cupy_install_status="$?"
@@ -1003,7 +1006,8 @@ ensure_comfyui_virtualenv() {
     . "$1/bin/activate"
     pip check
     pip freeze > "$6"
-    pip install --requirement "$2/requirements.txt" --requirement "$5" --constraint "$4"
+    pip install --constraint "${PYTHON_SECURITY_CONSTRAINTS_PATH}" \
+        --requirement "$2/requirements.txt" --requirement "$5" --constraint "$4"
     pip check
     pip freeze > "$7"
     deactivate

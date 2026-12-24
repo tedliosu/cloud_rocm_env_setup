@@ -481,6 +481,37 @@ overlaps its existing bootstrap scope.
       and pip 26.3.1 rejected a test HTTPS endpoint until its CA was supplied
       through a process-scoped OpenSSL CA file. This was a local bootstrap
       and certificate check.
+20. Version-stamped Python dependency audit on 2026-12-23:
+    - CPython 3.12 wheel-only resolver probes covered the common PyPI
+      requirements, the requirements for source-built CuPy, and the reviewed
+      ComfyUI requirements with the project's Torch version constraints. The
+      ComfyUI probe used PyPI wheel metadata for the dependency comparison.
+      The review also used a prior DevCloud packaged RAPIDS report with both
+      AMD wheels and inspected the pinned vendor Torch wheel metadata
+      separately. These are resolver and metadata observations.
+      The pinned CuPy build manifest listed setuptools, wheel, Cython and
+      NumPy as its direct isolated build requirements.
+    - Requests declared `certifi>=2023.5.7` and the probes selected
+      `certifi 2026.11.20`. HTTP and font tooling advertised optional Brotli
+      extras, with some minimums allowing affected releases. None of the
+      probed configurations selected Brotli. The common
+      [constraints](setup/common/etc/python_security_constraints.txt) apply
+      the fixed floors of [certifi 2026.10.18](https://github.com/advisories/GHSA-6q48-6c7w-9gw2)
+      and [Brotli 1.2.1](https://github.com/advisories/GHSA-9v8h-qqgm-4m35)
+      when selected. The reviewed bootstrap pip contains its own certifi
+      2026.10.23 bundle. Dry runs with the floors preserved fresh package
+      selections and rejected explicit requests for affected versions.
+      Existing completed setup stages require separate inventory and remediation.
+    - OSV reported findings for Pillow, setuptools, and Torch among 211
+      package-version pairs drawn from the resolver reports. The observed
+      [setuptools macOS](https://github.com/advisories/GHSA-h35f-9h28-mq5c)
+      and [Windows](https://github.com/advisories/GHSA-xmj3-9gf7-h52w)
+      findings concern platform-specific paths outside this Ubuntu recipe.
+      The selected vendor Torch 2.11.0 wheel requires `setuptools<82`.
+      Pillow's reviewed advisory had no fixed release at the time. The
+      advisory's affected ImageMath operation was not found in repository
+      smokes. Torch's fixed release also changes the required Triton version.
+      Track both reviews below.
 
 # TODOs
 
@@ -494,13 +525,18 @@ round.
 
 ### Supply-Chain Hardening
 
-- [ ] Add a bounded Python security floor when an adopted workload shows a
-  concrete affected dependency:
-    - Use constraints when the rule is "if this transitive package is present,
-      it must meet this floor" rather than adding an artificial direct
-      requirement.
-    - Do not introduce `--break-system-packages`, `--no-deps`, a vendored wheel
-      collection, or a general vulnerability resolver to implement this work.
+- [ ] Follow up on concrete Python dependency audit findings:
+    - Recheck [Pillow GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)
+      when a fixed wheel is published. Check the pinned optional ComfyUI
+      path as well as repository smokes before making a workload impact claim.
+    - Review [Torch GHSA-rrmf-rvhw-rf47](https://github.com/advisories/GHSA-rrmf-rvhw-rf47)
+      against the current native workload checks and evaluate the patched
+      ROCm wheel set as a coordinated Torch, torchvision, torchaudio,
+      TorchCodec, and Triton update. Verify compatibility on the applicable
+      provider generations before accepting a new pin.
+    - For future floors, check resolved packages for each affected recipe
+      and use constraints for demonstrated needs. Preserve ordinary
+      dependency resolution and avoid a general vulnerability resolver.
 
 ### Public Release Readiness
 
