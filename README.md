@@ -563,6 +563,22 @@ round.
       applicable, and the read-only acceptance probe. Retrieve any needed
       results or logs before returning to the manual teardown instructions.
 
+### Hot Aisle CLI Provisioning and Teardown
+
+- [ ] Document and validate manual provisioning and teardown of a single-GPU
+  Hot Aisle MI300X VM using the
+  [official Hot Aisle CLI](https://github.com/hotaisle/hotaisle-cli).
+    - Cover Ubuntu and NixOS as the initial CLI client systems. Record the
+      tested client OS and CLI versions, including a reproducible NixOS
+      client setup that another tester can run. The GPU guest follows the
+      [Ubuntu Hot Aisle quick start](setup/hot_aisle/README.md).
+    - Cover CLI installation and provenance, authentication, team and offer
+      selection, and SSH key registration. Verify SSH access, complete the
+      guest setup and validation, and retrieve results before teardown.
+    - Keep paid lifecycle actions manual. Confirm the exact VM and team
+      before deletion, then verify removal through the CLI. Record dated
+      end-to-end results for both client systems before claiming support.
+
 ### Recovery and Resumability
 
 - [ ] Document recovery from a failed setup stage:
