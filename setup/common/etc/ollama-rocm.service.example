@@ -1,0 +1,11 @@
+[Unit]
+Description=Ollama ROCm server
+
+[Service]
+ExecStart=%h/.local/ollama-rocm/bin/ollama serve
+Environment=OLLAMA_HOST=127.0.0.1:11434
+Restart=on-failure
+RestartSec=3s
+
+[Install]
+WantedBy=default.target

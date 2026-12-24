@@ -24,8 +24,8 @@ vulnerabilities through the private route documented in
 # Repository Map
 
 - `setup/amd_devcloud/`, `setup/azure/`, and `setup/hot_aisle/` contain the
-  explicit provider setup paths. The experimental DevCloud path includes its
-  canonical [manual `doctl` provisioning guide](setup/amd_devcloud/README.md).
+  explicit provider setup paths. See the [Hot Aisle guest quick start](setup/hot_aisle/README.md)
+  and the experimental DevCloud [manual `doctl` provisioning guide](setup/amd_devcloud/README.md).
 - `setup/common/` contains shared setup stages and requirements used by more
   than one provider.
 - `lib/` contains small shared shell primitives.
@@ -545,17 +545,6 @@ round.
     - Included patches and derived workflow material have documented upstream provenance and licensing treatment. Public support claims and the issue-only external review policy remain consistent with the repository contract.
     - Existing Git author metadata includes the maintainer's institutional email address; the maintainer reviewed and accepted that disclosure, so no history rewrite is required.
     - This was a concrete release checkpoint, not a speculative forensic review or precedent for routine history rewriting. A future history rewrite still requires an actual finding.
-
-### Hot Aisle Quick Start and Common Use Path
-
-- [ ] Add instructions for using this repository on Hot Aisle MI300X:
-    - Document the Hot Aisle setup command.
-    - Explain `--show-plan-only` and the optional setup flags.
-    - Explain expected reboot and rerun behavior.
-    - Explain that setup installs tmux before the intentional reboot, then document starting or resuming a named tmux session after reconnecting for long post-reboot stages.
-    - Document the standard validation command and optional validation flags.
-    - Document the manual Ollama setup and validation path.
-    - Document the final manual ComfyUI setup and validation steps.
 
 ### AMD DevCloud Guest Quick Start
 
