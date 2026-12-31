@@ -701,6 +701,25 @@ round.
       generalize oneMKL installation to workloads that have no demonstrated
       need for it.
 
+### Optional ComfyUI Attention
+
+- [ ] Evaluate [xFormers](https://github.com/facebookresearch/xformers) with
+  [MSLK](https://github.com/meta-pytorch/MSLK) for optional ComfyUI validation
+  on Hot Aisle MI300X (`gfx942`).
+    - Check the reviewed ComfyUI revision, Python ABI, Torch and ROCm generation
+      against the selected xFormers and MSLK releases. Verify package origins,
+      dependency resolution, and any isolated build requirements. Preserve
+      the provider's Torch wheels and the default ComfyUI path.
+    - Run the [FLUX.1 \[dev\] FP8 workflow](setup/hot_aisle/README.md#optional-manual-comfyui-check)
+      with the same seed and settings for the existing
+      `--disable-xformers` baseline and the opt-in candidate. Confirm which
+      attention implementation and GPU kernel actually ran, detect fallback,
+      and check that both runs produce a usable image.
+    - Record versions, workflow settings, and dispatch evidence so a separate
+      H200 versus MI300X benchmark can reuse the recipe. Keep performance
+      comparisons outside this repository. If adopted, pair the optional
+      setup choice with a matching strict validation check.
+
 ## Known Compatibility Notes
 
 ### Hot Aisle System Updates
