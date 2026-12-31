@@ -471,22 +471,24 @@ address:
   --format ID,Name,PublicIPv4,Region,Image,Status
 ```
 
-Use ordinary OpenSSH with the matching private key rather than making `doctl`
-a guest dependency:
+The create command's `--ssh-keys` option should have populated
+`/root/.ssh/authorized_keys` on the guest. Use OpenSSH with the matching
+private key on the control computer and leave agent forwarding disabled:
 
 ```bash
 droplet_ipv4="<DROPLET_PUBLIC_IPV4>"
 
 ssh \
+  -a \
   -o IdentitiesOnly=yes \
   -i "${ssh_private_key_file}" \
   "root@${droplet_ipv4}"
 ```
 
-Provider-side provisioning ends here. Continue with the reviewed
-`amd_devcloud_root_bootstrap.sh` root-to-user handoff, prove a separate
-ordinary-user SSH login, and then run `amd_devcloud_env_setup.sh` as that user.
-Do not pipe a mutable network response into a root shell.
+Keep that root session open and continue with the
+[guest quick start](guest_quick_start.md). It covers the root-to-user
+handoff, separate SSH login, setup, reboots, validation, and return to
+manual teardown. Never pipe a mutable network response into a root shell.
 
 GPU Droplet billing begins at creation and ends only when the Droplet is
 destroyed; powering it off does not stop billing. See DigitalOcean's
@@ -545,6 +547,7 @@ action:
 ssh-keygen -R "${droplet_ipv4}"
 
 ssh \
+  -a \
   -o IdentitiesOnly=yes \
   -i "${ssh_private_key_file}" \
   "root@${droplet_ipv4}"

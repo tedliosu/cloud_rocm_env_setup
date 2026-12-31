@@ -25,7 +25,8 @@ vulnerabilities through the private route documented in
 
 - `setup/amd_devcloud/`, `setup/azure/`, and `setup/hot_aisle/` contain the
   explicit provider setup paths. See the [Hot Aisle guest quick start](setup/hot_aisle/README.md)
-  and the experimental DevCloud [manual `doctl` provisioning guide](setup/amd_devcloud/README.md).
+  and the experimental DevCloud [manual `doctl` provisioning guide](setup/amd_devcloud/README.md)
+  and [guest quick start](setup/amd_devcloud/guest_quick_start.md).
 - `setup/common/` contains shared setup stages and requirements used by more
   than one provider.
 - `lib/` contains small shared shell primitives.
@@ -574,23 +575,6 @@ round.
     - Included patches and derived workflow material have documented upstream provenance and licensing treatment. Public support claims and the issue-only external review policy remain consistent with the repository contract.
     - Existing Git author metadata includes the maintainer's institutional email address; the maintainer reviewed and accepted that disclosure, so no history rewrite is required.
     - This was a concrete release checkpoint, not a speculative forensic review or precedent for routine history rewriting. A future history rewrite still requires an actual finding.
-
-### AMD DevCloud Guest Quick Start
-
-- [ ] Add a guest quick start for the accepted experimental single-GPU MI300X
-  Ubuntu 24.04 Bare OS generation. Link to it after the initial root SSH login
-  in the [manual provisioning guide](setup/amd_devcloud/README.md#create-the-droplet-manually),
-  and link back to that guide for
-  [manual teardown](setup/amd_devcloud/README.md#destroy-the-droplet-manually).
-    - Show how to run the root bootstrap from a reviewed revision using a
-      public SSH key, confirm a separate ordinary-user SSH login, and run
-      setup from the ordinary-user checkout.
-    - Cover plan-only mode, the default baseline and optional packaged AMD
-      RAPIDS setup, both reboot and rerun checkpoints, and a fresh login for
-      the versioned ROCm PATH.
-    - Show the baseline validator, the strict packaged AMD RAPIDS check when
-      applicable, and the read-only acceptance probe. Retrieve any needed
-      results or logs before returning to the manual teardown instructions.
 
 ### Hot Aisle CLI Provisioning and Teardown
 
