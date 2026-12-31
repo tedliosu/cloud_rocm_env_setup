@@ -35,7 +35,10 @@ readonly AMD_DEVCLOUD_REPOSITORY_BOOTSTRAP_FILENAME="amdgpu-install_7.2.3.70203-
 readonly AMD_DEVCLOUD_REPOSITORY_BOOTSTRAP_SHA256="15606d326bd6d8a0a6c467625cb50c45fa6ecebcf483db04da911efe57b933d9"
 readonly AMD_DEVCLOUD_REPOSITORY_BOOTSTRAP_PACKAGE_VERSION="30.30.3.0.30300300-2327507.24.04"
 readonly AMD_DEVCLOUD_AMDGPU_REPOSITORY_FILE="/etc/apt/sources.list.d/amdgpu.list"
-readonly AMD_DEVCLOUD_AMDGPU_REPOSITORY_LINE="deb [arch=amd64 signed-by=/etc/apt/keyrings/rocm.gpg] https://repo.radeon.com/amdgpu/31.60/ubuntu noble main"
+readonly AMD_DEVCLOUD_AMDGPU_REPOSITORY_URI="https://repo.radeon.com/amdgpu/31.60/ubuntu"
+readonly AMD_DEVCLOUD_AMDGPU_REPOSITORY_COMPONENT="main"
+readonly AMD_DEVCLOUD_AMDGPU_REPOSITORY_LINE="deb [arch=amd64 signed-by=/etc/apt/keyrings/rocm.gpg] \
+${AMD_DEVCLOUD_AMDGPU_REPOSITORY_URI} ${AMD_DEVCLOUD_EXPECTED_DISTRO_CODENAME} ${AMD_DEVCLOUD_AMDGPU_REPOSITORY_COMPONENT}"
 readonly AMD_DEVCLOUD_DRIVER_COMPATIBILITY_URL="https://instinct.docs.amd.com/projects/amdgpu-docs/en/docs-31.60.0/compatibility/compatibility-matrix.html"
 readonly AMD_DEVCLOUD_DRIVER_COMPATIBILITY_FAMILY="31.60.x"
 readonly AMD_DEVCLOUD_DRIVER_COMPATIBLE_ROCM_FAMILY="7.2.x"

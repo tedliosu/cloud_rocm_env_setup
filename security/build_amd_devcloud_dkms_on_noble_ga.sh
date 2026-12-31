@@ -9,6 +9,8 @@ readonly REPO_ROOT
 
 # shellcheck source=../setup/amd_devcloud/lib/amd_devcloud_vars.sh
 . "${REPO_ROOT}/setup/amd_devcloud/lib/amd_devcloud_vars.sh"
+# shellcheck source=amd_devcloud_dkms_policy.sh
+. "${SCRIPT_DIR}/amd_devcloud_dkms_policy.sh"
 
 _show_plan_only=0
 if [ "$#" -eq 1 ] && [ "$1" = "--show-plan-only" ]; then
@@ -115,22 +117,12 @@ if ! cmp --silent -- "${_amdgpu_source_path}" \
 fi
 sudo --set-home apt-get update --option=APT::Update::Error-Mode=any
 
-_candidate_policy="$(apt-cache policy \
+_candidate_policy="$(LC_ALL=C apt-cache policy \
     "${AMD_DEVCLOUD_AMDGPU_DKMS_PACKAGE}")"
-_candidate_version="$(printf '%s\n' "${_candidate_policy}" |
-    awk '$1 == "Candidate:" { print $2; exit }')"
-if [ "${_candidate_version}" != "${AMD_DEVCLOUD_AMDGPU_DKMS_PACKAGE_VERSION}" ]; then
-    echo "ERROR: signed AMDGPU repository selected an unexpected DKMS candidate!" >&2
-    echo "    Expected: ${AMD_DEVCLOUD_AMDGPU_DKMS_PACKAGE_VERSION}" >&2
-    echo "    Candidate: ${_candidate_version}" >&2
-    exit 1
-fi
-# APT policy renders the reviewed repository as URI followed by suite/component.
-read -r _ _ _driver_uri _driver_suite _driver_component \
-    <<< "${AMD_DEVCLOUD_AMDGPU_REPOSITORY_LINE}"
-if [[ ${_candidate_policy} != *"${_driver_uri} ${_driver_suite}/${_driver_component}"* ]]; then
-    echo "ERROR: exact AMDGPU DKMS candidate is not attributed to the" >&2
-    echo "    reviewed ${AMD_DEVCLOUD_DRIVER_COMPATIBILITY_FAMILY%.x} ${_driver_suite^} package source!" >&2
+if ! verify_amd_devcloud_dkms_policy "${_candidate_policy}"; then
+    echo "ERROR: expected ${AMD_DEVCLOUD_AMDGPU_DKMS_PACKAGE}=${AMD_DEVCLOUD_AMDGPU_DKMS_PACKAGE_VERSION}" >&2
+    echo "    exclusively from ${AMD_DEVCLOUD_AMDGPU_REPOSITORY_URI} ${AMD_DEVCLOUD_EXPECTED_DISTRO_CODENAME}/${AMD_DEVCLOUD_AMDGPU_REPOSITORY_COMPONENT}!" >&2
+    printf '%s\n' "${_candidate_policy}" >&2
     exit 1
 fi
 
