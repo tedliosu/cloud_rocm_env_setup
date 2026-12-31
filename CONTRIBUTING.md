@@ -89,6 +89,17 @@ problem.
 
 ## Review Approach
 
+At each subsystem checkpoint and before a release or support promotion,
+the maintainer arranges a targeted review by at least one major LLM from
+a different vendor than the primary development assistant. For example,
+ask Claude or Gemini to review a Codex-assisted change.
+Use the [read-only brief](#reusable-review-brief)
+with the exact commit and a focused question about the highest-risk change
+or a failure the tests might miss. The maintainer controls external
+sharing and decides which findings to accept. Flag pending reviews
+at handoff. Verify findings against the checkout and track deferred work in
+the [README TODOs](README.md#todos).
+
 Reviews should be bounded and risk-weighted. A reviewer may examine the whole
 repository for context while taking primary responsibility for one or more
 specific lenses, such as:

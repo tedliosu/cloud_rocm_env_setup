@@ -123,7 +123,9 @@ backlog structure, shared safety, or trust decisions.
 Review the behavior and contract in proportion to consequence. Give privileged
 or destructive mutation, environment selection, loader behavior, dependency
 sources, provider gates, and failure propagation deeper scrutiny. Review each
-subsystem at the end of a coherent batch. A bounded repository-wide review is
+subsystem at the end of a coherent batch. Include a
+[targeted cross-vendor review](CONTRIBUTING.md#review-approach) at each
+checkpoint. A bounded repository-wide review is
 appropriate before initial public release or major support promotion, after
 substantial cross-cutting architecture changes, or after a serious security,
 destructive-operation, or false-success failure. During active development,
