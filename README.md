@@ -607,6 +607,14 @@ round.
     - Keep paid lifecycle actions manual. Confirm the exact VM and team
       before deletion, then verify removal through the CLI. Record dated
       end-to-end results for both client systems before claiming support.
+    - Once the CLI instructions and Ubuntu guest guide cover the full lifecycle,
+      ask the engineer who runs NixOS natively whether she would test the
+      full path from provisioning through teardown on her NixOS controller.
+      Agree on paid VM use first.
+      Request the commit, client versions, setup and validation results,
+      any manual workarounds, and confirmation of teardown in a redacted report.
+    - Use that handoff to ask separately about
+      [macOS controller maintenance](#conditional-documentation-maintenance).
 
 ### Recovery and Resumability
 
@@ -705,13 +713,17 @@ round.
 
 - [ ] Evaluate [xFormers](https://github.com/facebookresearch/xformers) with
   [MSLK](https://github.com/meta-pytorch/MSLK) for optional ComfyUI validation
-  on Hot Aisle MI300X (`gfx942`).
+  on every MI300X (`gfx942`) provider, including Hot Aisle and experimental
+  AMD DevCloud. Evaluate each provider separately.
+    - On DevCloud, first establish an opt-in ComfyUI setup and matching
+      strict validation path against the common minimum baseline. Keep
+      ComfyUI optional and verify the baseline workflow before adding xFormers.
     - Check the reviewed ComfyUI revision, Python ABI, Torch and ROCm generation
       against the selected xFormers and MSLK releases. Verify package origins,
       dependency resolution, and any isolated build requirements. Preserve
       the provider's Torch wheels and the default ComfyUI path.
-    - Run the [FLUX.1 \[dev\] FP8 workflow](setup/hot_aisle/README.md#optional-manual-comfyui-check)
-      with the same seed and settings for the existing
+    - On each provider, run the [FLUX.1 \[dev\] FP8 workflow](setup/hot_aisle/README.md#optional-manual-comfyui-check)
+      with the same seed and settings for the
       `--disable-xformers` baseline and the opt-in candidate. Confirm which
       attention implementation and GPU kernel actually ran, detect fallback,
       and check that both runs produce a usable image.
@@ -777,6 +789,16 @@ round.
 ## Conditional Documentation Maintenance
 
 - [ ] Add structured validation receipt output, including the shared UFW classification, after a common summary and reporting design is justified.
+
+- [ ] Before accepting a Hot Aisle macOS controller path, decide who can
+  maintain and retest it on native hardware:
+    - Ask the engineer who offered the client guide whether she would own
+      macOS-specific updates and repeat end-to-end checks after relevant
+      CLI or guide changes. The current maintainer lacks regular Mac access.
+    - Agree on review responsibility and what happens if test access ends.
+      Decide separately whether to authorize a maintainer role or a narrowly
+      scoped pull request exception. Until explicitly approved, use the
+      [issue-only policy](CONTRIBUTING.md) for test reports and feedback.
 
 - [ ] If the maintainer explicitly decides to permit additional maintainers, document a lightweight maintainer role and selection policy:
     - Treat demonstrated collaboration, access to enough cloud resources for meaningful validation, and relevant ROCm, GPU, Linux, cloud, or workload experience as candidate considerations rather than current acceptance criteria.
