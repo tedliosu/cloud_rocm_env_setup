@@ -511,7 +511,32 @@ overlaps its existing bootstrap scope.
       Pillow's reviewed advisory had no fixed release at the time. The
       advisory's affected ImageMath operation was not found in repository
       smokes. Torch's fixed release also changes the required Triton version.
-      Track both reviews below.
+      The next note records the follow-up review.
+21. Python workload and ROCm wheel review on 2026-12-31:
+    - The [Torch advisory](https://github.com/advisories/GHSA-rrmf-rvhw-rf47)
+      covers the pinned 2.11.0 and lists 2.13.0 as fixed. A static search
+      found no direct `torch.jit.script` call in the audio/codec or vision
+      smokes, the Triton matmul tutorial, or the reviewed ComfyUI v0.19.0
+      Python tree. The tutorial uses `triton.jit`. The same ComfyUI search
+      found no direct Pillow `ImageMath` use. These checks leave indirect
+      calls and third-party extensions unassessed.
+    - All three setup paths use the ROCm 7.2 wheel index. For Linux x86-64
+      CPython 3.12, [Torch 2.13.0 and torchvision 0.28.0](https://pytorch.org/get-started/previous-versions/#v2130)
+      are available together. Torch requires `triton-rocm==3.7.1`. The upstream
+      [torchaudio 2.11.0](https://docs.pytorch.org/audio/stable/installation.html)
+      and [CPU TorchCodec 0.12.0](https://github.com/meta-pytorch/torchcodec/releases/tag/v0.12.0)
+      stable ABI contracts make them candidates for the audio smoke.
+      The existing headless tutorial patch passed `git apply --check` at
+      [Triton v3.7.1](https://github.com/triton-lang/triton/commit/f797708c0626e5f9840ca5b0a98790e2c7cb09ad).
+    - Using the vendor wheel metadata in a fresh environment model, pip
+      26.3.1 selected `setuptools 78.1.0` for both Torch generations. The
+      [PackageIndex advisory](https://github.com/pypa/setuptools/security/advisories/GHSA-5rjg-fvgr-3xxf)
+      lists 78.1.1 as fixed. The ROCm 7.2 index alone could not satisfy
+      that floor. A separate PyPI selection before the vendor stages chose
+      81.0.0 with Torch 2.11's `<82` bound and 84.2.1 for Torch 2.13.
+      Wheel-only pip dry runs with those selections passed the modeled ROCm,
+      CPU TorchCodec, common PyPI, and optional ComfyUI stages and their
+      metadata consistency checks. Native ABI and GPU validation remain open.
 
 # TODOs
 
@@ -527,13 +552,17 @@ round.
 
 - [ ] Follow up on concrete Python dependency audit findings:
     - Recheck [Pillow GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)
-      when a fixed wheel is published. Check the pinned optional ComfyUI
-      path as well as repository smokes before making a workload impact claim.
-    - Review [Torch GHSA-rrmf-rvhw-rf47](https://github.com/advisories/GHSA-rrmf-rvhw-rf47)
-      against the current native workload checks and evaluate the patched
-      ROCm wheel set as a coordinated Torch, torchvision, torchaudio,
-      TorchCodec, and Triton update. Verify compatibility on the applicable
-      provider generations before accepting a new pin.
+      when a fixed wheel is published. Recheck the baseline and optional
+      ComfyUI resolutions before adopting a floor.
+    - Review a separate PyPI setuptools selection before the ROCm stage for
+      [GHSA-5rjg-fvgr-3xxf](https://github.com/pypa/setuptools/security/advisories/GHSA-5rjg-fvgr-3xxf).
+      Preserve the vendor indexes and the installed Torch generation's
+      requirements. Check fresh and already-completed environments separately.
+    - Before accepting the [Torch update](https://github.com/advisories/GHSA-rrmf-rvhw-rf47)
+      evaluated in note 21, align the Triton tutorial checkout with its wheel.
+      Run the audio/codec CPU ABI, vision GPU forward and backward, and Triton
+      matmul checks on the applicable Hot Aisle, DevCloud, and Azure generations.
+      Check the optional ComfyUI workflow on the providers that offer it.
     - For future floors, check resolved packages for each affected recipe
       and use constraints for demonstrated needs. Preserve ordinary
       dependency resolution and avoid a general vulnerability resolver.
