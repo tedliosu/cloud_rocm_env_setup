@@ -874,14 +874,20 @@ ensure_base_dl_virtualenv() {
 
     test -d "$1" && guarded_rm_rf "$1"
     create_virtualenv_with_verified_pip "$1" || return 1
+    # ROCm 7.2's index lacks a setuptools wheel meeting the reviewed floor.
+    #     Satisfy Torch's requirement first without mixing candidate indexes.
+    PIP_CONFIG_FILE=/dev/null "$1/bin/python" -I -m pip --isolated \
+        --disable-pip-version-check install --only-binary=:all: \
+        --index-url https://pypi.org/simple/ --constraint "${PYTHON_SECURITY_CONSTRAINTS_PATH}" \
+        "${TORCH_SETUPTOOLS_REQ}" || return 1
     # Parameterized source since this function encapsulate setup logic invariants
     # shellcheck disable=SC1090,SC1091
     . "$1/bin/activate"
-    pip install --constraint "${PYTHON_SECURITY_CONSTRAINTS_PATH}" \
+    pip install "${PYTHON_SECURITY_CONSTRAINT_ARGS[@]}" \
         --requirement "$3" --index-url "https://download.pytorch.org/whl/rocm$2"
-    pip install --constraint "${PYTHON_SECURITY_CONSTRAINTS_PATH}" \
+    pip install "${PYTHON_SECURITY_CONSTRAINT_ARGS[@]}" \
         "torchcodec==$5" --index-url="https://download.pytorch.org/whl/cpu"
-    pip install --constraint "${PYTHON_SECURITY_CONSTRAINTS_PATH}" --requirement "$4"
+    pip install "${PYTHON_SECURITY_CONSTRAINT_ARGS[@]}" --requirement "$4"
     deactivate
 
 }
@@ -923,7 +929,7 @@ ensure_gpu_arr_virtualenv() {
     # Parameterized source since this function encapsulate setup logic invariants
     # shellcheck disable=SC1090,SC1091
     . "$1/bin/activate"
-    pip install --constraint "${PYTHON_SECURITY_CONSTRAINTS_PATH}" --requirement "$3"
+    pip install "${PYTHON_SECURITY_CONSTRAINT_ARGS[@]}" --requirement "$3"
     test -d "$2" && guarded_rm_rf "$2"
     if ! clone_pinned_git_source https://github.com/cupy/cupy.git "$4" "$2" ||
         ! _update_pinned_cupy_submodules "$2"; then
@@ -967,7 +973,7 @@ ensure_gpu_arr_virtualenv() {
         return 1
     fi
     echo "Building CuPy wheel; verbose build log: '$5'"
-    if pip --log "$5" wheel --constraint "${PYTHON_SECURITY_CONSTRAINTS_PATH}" \
+    if pip --log "$5" wheel "${PYTHON_SECURITY_CONSTRAINT_ARGS[@]}" \
         --wheel-dir "$2/dist" "$2"; then
         echo "CuPy wheel build completed; verbose build log: '$5'"
     else
@@ -979,7 +985,7 @@ ensure_gpu_arr_virtualenv() {
         fi
         return "${_cupy_wheel_status}"
     fi
-    if pip install --constraint "${PYTHON_SECURITY_CONSTRAINTS_PATH}" "$2/dist"/cupy*.whl; then
+    if pip install "${PYTHON_SECURITY_CONSTRAINT_ARGS[@]}" "$2/dist"/cupy*.whl; then
         guarded_rm_rf "$2"
     else
         _cupy_install_status="$?"
@@ -1006,7 +1012,7 @@ ensure_comfyui_virtualenv() {
     . "$1/bin/activate"
     pip check
     pip freeze > "$6"
-    pip install --constraint "${PYTHON_SECURITY_CONSTRAINTS_PATH}" \
+    pip install "${PYTHON_SECURITY_CONSTRAINT_ARGS[@]}" \
         --requirement "$2/requirements.txt" --requirement "$5" --constraint "$4"
     pip check
     pip freeze > "$7"

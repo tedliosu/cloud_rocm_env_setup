@@ -125,6 +125,22 @@ cases while keeping its support and maintenance surface deliberately bounded.
   seed downloads and periodic seed updates disabled. Setup fetches the
   exact reviewed pip wheel without redirects, verifies its digest, and
   installs it offline before pip resolves network requirements.
+  Workload installs and wheel builds use one
+  [security constraints file](setup/common/etc/python_security_constraints.txt)
+  for both runtime and isolated build resolution. The pinned CuPy build
+  requests `setuptools>=77` in its own isolated environment. It receives
+  the same security floor even if the active environment already has a
+  newer setuptools. See [pip's build constraints](https://pip.pypa.io/en/stable/user_guide/#build-constraints).
+  The [narrow exception for Torch 2.11 on ROCm 7.2](AGENT_REFERENCE.md#package-requirements)
+  lets pip install a setuptools wheel from PyPI first because the ROCm
+  index alone could not meet the shared floor. Torch's
+  [upper bound](setup/common/lib/shared_vars.sh) applies to that selection.
+  Pip then resolves Torch and its dependencies against the ROCm index.
+  A completed `ensure_base_dl_virtualenv` stage stays skipped. To inspect an
+  existing environment as its owner, run
+  `"$HOME/deep_learn_pyenv/bin/python" -I -m pip show torch setuptools` and
+  compare the installed setuptools version with the reviewed range.
+  A passing `pip check` alone cannot establish the security floor.
 - Project-specific ROCm library and runtime selection remains process-scoped:
     - Setup does not add project ROCm paths to system dynamic-loader configuration or run `ldconfig` merely to make them globally visible.
     - Setup does not persist `LD_LIBRARY_PATH`, `ROCM_HOME`, `ROCM_PATH`, `HIP_PATH`, or similar runtime and build-selection variables in shell startup files.
@@ -555,10 +571,10 @@ round.
     - Recheck [Pillow GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)
       when a fixed wheel is published. Recheck the baseline and optional
       ComfyUI resolutions before adopting a floor.
-    - Review a separate PyPI setuptools selection before the ROCm stage for
-      [GHSA-5rjg-fvgr-3xxf](https://github.com/pypa/setuptools/security/advisories/GHSA-5rjg-fvgr-3xxf).
-      Preserve the vendor indexes and the installed Torch generation's
-      requirements. Check fresh and already-completed environments separately.
+    - On the next applicable acceptance run, record the base environment's
+      setuptools and Torch versions and run `pip check` after setup. For a
+      retained environment, inspect the installed versions before deciding
+      whether it needs separate remediation. See the [setup guarantees](#guarantees).
     - Before accepting the [Torch update](https://github.com/advisories/GHSA-rrmf-rvhw-rf47)
       evaluated in note 21, align the Triton tutorial checkout with its wheel.
       Run the audio/codec CPU ABI, vision GPU forward and backward, and Triton

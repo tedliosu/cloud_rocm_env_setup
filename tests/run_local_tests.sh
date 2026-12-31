@@ -41,6 +41,7 @@ readonly -a LOCAL_TESTS=(
     setup/common/tests/source_variable_scope_test.sh
     setup/common/tests/stage_failure_test.sh
     setup/common/tests/system_update_test.sh
+    setup/common/tests/torch_setuptools_test.sh
     setup/common/tests/ufw_classifier_test.sh
     setup/common/tests/ufw_defaults_selector_test.sh
     validate/tests/plain_filename_test.sh

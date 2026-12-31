@@ -1,5 +1,8 @@
-# Apply floors only when the resolver selects these packages.
+# Shared by pip's workload and isolated build resolvers. A floor applies only
+# when the corresponding resolver selects the package.
 # https://github.com/advisories/GHSA-6q48-6c7w-9gw2
 certifi>=2026.10.18
 # https://github.com/advisories/GHSA-9v8h-qqgm-4m35
 Brotli>=1.2.1
+# https://github.com/pypa/setuptools/security/advisories/GHSA-5rjg-fvgr-3xxf
+setuptools>=78.1.1

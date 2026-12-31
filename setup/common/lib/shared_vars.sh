@@ -30,9 +30,17 @@ readonly NON_TORCH_REQS_TXT_RELPATH="${_PROJ_ETC_DIR_RELPATH}/other_ml_requireme
 readonly GPU_ARR_REQS_TXT_RELPATH="${_PROJ_ETC_DIR_RELPATH}/gpu_arr_non_cupy_requirements.txt"
 PYTHON_SECURITY_CONSTRAINTS_PATH="$(realpath -- "${BASH_SOURCE[0]%/*}/../etc/python_security_constraints.txt")"
 readonly PYTHON_SECURITY_CONSTRAINTS_PATH
+# pip resolves isolated build requirements separately from workload packages.
+readonly -a PYTHON_SECURITY_CONSTRAINT_ARGS=(
+    --constraint "${PYTHON_SECURITY_CONSTRAINTS_PATH}"
+    --build-constraint "${PYTHON_SECURITY_CONSTRAINTS_PATH}"
+)
 readonly PRE_COMFYUI_PIP_FREEZE_RECS="${LOGS_DIR_RELPATH}/before_comfyui.deep_learn_pyenv.txt"
 readonly POST_COMFYUI_PIP_FREEZE_RECS="${LOGS_DIR_RELPATH}/after_comfyui.deep_learn_pyenv.txt"
 
+# Match the ROCm Torch 2.11.0 wheel's setuptools bound when selecting from
+#     PyPI before the vendor install. Recheck this bound with the Torch pin.
+readonly TORCH_SETUPTOOLS_REQ="setuptools<82"
 readonly TORCHCODEC_PIN_VER="0.11.0"
 readonly COMFYUI_UPSTREAM_COMMIT="acd718598eca0b944a1a7a82072a9dec40d3d4f7" # v0.19.0
 readonly CUPY_UPSTREAM_COMMIT="2c7c8a5d8b85fbc676012f5f03f05dd18d6469db" # v14.1.1
@@ -84,7 +92,8 @@ export -n CUPY_REPO_LOCAL_DIR COMFYUI_REPO_LOCAL_DIR MILESTONES_DIR_RELPATH
 export -n LOGS_DIR_RELPATH CUPY_BUILD_LOG_RELPATH
 export -n APT_ONLY_REQS_TXT_RELPATH TORCH_ONLY_REQS_TXT_RELPATH
 export -n NON_TORCH_REQS_TXT_RELPATH GPU_ARR_REQS_TXT_RELPATH
-export -n PYTHON_SECURITY_CONSTRAINTS_PATH
+export -n PYTHON_SECURITY_CONSTRAINTS_PATH PYTHON_SECURITY_CONSTRAINT_ARGS
+export -n TORCH_SETUPTOOLS_REQ
 export -n PRE_COMFYUI_PIP_FREEZE_RECS POST_COMFYUI_PIP_FREEZE_RECS
 export -n TORCHCODEC_PIN_VER COMFYUI_UPSTREAM_COMMIT CUPY_UPSTREAM_COMMIT
 export -n CUPY_UPSTREAM_SUBMODULE_CONFIG CUPY_UPSTREAM_SUBMODULE_PATHS

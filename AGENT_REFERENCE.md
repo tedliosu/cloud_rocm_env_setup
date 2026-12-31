@@ -219,24 +219,37 @@ package-manager bypasses. When a reviewed security floor applies only if a
 transitive package is present, prefer a constraints input over making that
 package an artificial direct workload requirement; do not create a general
 security constraints file without concrete affected packages and versions.
-Apply the reviewed [runtime constraints](setup/common/etc/python_security_constraints.txt)
-to repository-owned pip workload resolution, including optional stages.
+Use the same [security constraints](setup/common/etc/python_security_constraints.txt)
+for repository-owned pip workload resolution (`--constraint`) and isolated
+build requirements (`--build-constraint`), including optional stages.
+Keep workload-specific compatibility bounds scoped to the affected recipe.
 Keep advisory references with the floors and preserve the owning index for
 each stage. A constraints file limits the packages pip selects in that
-transaction. Treat inspection of already-completed environments, separately
-isolated build dependencies, and bundled dependencies as distinct evidence.
+transaction. Check the actual build and runtime selections separately. Treat
+completed environments and bundled dependencies as distinct evidence.
 Create new Ubuntu workload environments with the APT-managed
 `python3-virtualenv` tool, with seed downloads and periodic seed updates
 disabled. Fetch the reviewed pip wheel from its pinned HTTPS URL without
 redirects and verify its SHA-256. Use the seed pip only to install those
 local bytes offline, then use the installed pip for network-backed workload
 resolution with system CA support. Review the wheel pin when updating pip.
-Do not use `--no-deps`, manually mirror transitive requirements, or otherwise
-custom-resolve an environment merely to make package sources or versions look
-more explicit. An exception requires a reviewed concrete defect such as a known
-ABI dependency omitted from wheel metadata; the existing TorchCodec handling is
-one such narrow case. Do not invent additional version pins or ranges for
-Python packages without a demonstrated compatibility, ABI, reproducibility, or
+
+Let pip resolve direct requirements using upstream dependency metadata.
+Do not use `--no-deps`, mirror transitive requirements, or maintain a
+parallel resolver. Each narrow exception needs a reviewed concrete defect:
+
+- TorchCodec covers a known ABI dependency omitted from wheel metadata.
+- Only when creating the base deep-learning environment for Torch 2.11.0
+  on ROCm 7.2, install a setuptools wheel from PyPI first. The ROCm index
+  could not satisfy the reviewed security floor (see
+  [README note 21](README.md#additional-notes)).
+  Apply the shared floor and Torch's `<82` bound together. Keep the indexes
+  separate and let pip resolve Torch with all its declared dependencies.
+  Recheck the wheel metadata and index when either generation changes.
+  Remove the separate install when the vendor resolution meets the floor.
+
+Do not invent additional version pins or ranges for Python packages
+without a demonstrated compatibility, ABI, reproducibility, or
 similarly concrete reason while a broader cross-project pin policy remains
 undecided.
 

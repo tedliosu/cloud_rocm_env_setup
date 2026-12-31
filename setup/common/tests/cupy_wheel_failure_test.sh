@@ -75,7 +75,8 @@ pip() {
     local _line_number
 
     if [ "$#" -ge 3 ] && [ "$1" = "--log" ] && [ "$3" = "wheel" ]; then
-        [ "$4" = "--constraint" ] && [ "$5" = "${PYTHON_SECURITY_CONSTRAINTS_PATH}" ] || return 64
+        [ "$4" = "--constraint" ] && [ "$5" = "${PYTHON_SECURITY_CONSTRAINTS_PATH}" ] &&
+            [ "$6" = "--build-constraint" ] && [ "$7" = "$5" ] || return 64
         _log_path="$2"
         if [ "${TEST_PIP_MODE}" = "build_failure" ]; then
             for ((_line_number = 1; _line_number <= 100; _line_number++)); do
@@ -86,16 +87,20 @@ pip() {
         printf 'successful build log\n' >> "${_log_path}"
         return 0
     fi
-    if [ "$#" -eq 4 ] && [ "$1" = "install" ] && [ "$2" = "--constraint" ] &&
+    [ "$#" -ge 6 ] && [ "$1" = "install" ] && [ "$2" = "--constraint" ] &&
         [ "$3" = "${PYTHON_SECURITY_CONSTRAINTS_PATH}" ] &&
-        [ "$4" = "${TEST_CUPY_DIR}/dist/cupy-test.whl" ]; then
+        [ "$4" = "--build-constraint" ] && [ "$5" = "$3" ] || return 64
+    if [ "$#" -eq 7 ] && [ "$6" = "--requirement" ] && [ "$7" = /test/requirements.txt ]; then
+        return 0
+    fi
+    if [ "$#" -eq 6 ] && [ "$6" = "${TEST_CUPY_DIR}/dist/cupy-test.whl" ]; then
         touch "${INSTALL_CALLED_MARKER}"
         if [ "${TEST_PIP_MODE}" = "install_failure" ]; then
             return 24
         fi
         return 0
     fi
-    return 0
+    return 64
 }
 
 # Usage: run_failure_scenario <scenario_name> <combined_output_file>

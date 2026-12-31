@@ -21,6 +21,8 @@ readonly -a SETUP_SOURCE_VARIABLES=(
     NON_TORCH_REQS_TXT_RELPATH
     GPU_ARR_REQS_TXT_RELPATH
     PYTHON_SECURITY_CONSTRAINTS_PATH
+    PYTHON_SECURITY_CONSTRAINT_ARGS
+    TORCH_SETUPTOOLS_REQ
     PRE_COMFYUI_PIP_FREEZE_RECS
     POST_COMFYUI_PIP_FREEZE_RECS
     TORCHCODEC_PIN_VER
@@ -93,6 +95,7 @@ assert_not_exported() {
     export CURR_HOME_DIR="/ambient/home"
     export DEEP_LEARN_VIRTENV_DIR="/ambient/deep-learning"
     export CMAKE_APT_PIN_VER="ambient-version"
+    export TORCH_SETUPTOOLS_REQ="ambient-version"
     export PIP_BOOTSTRAP_WHEEL_URL="https://example.invalid/ambient.whl"
     export PIP_BOOTSTRAP_WHEEL_SHA256="ambient-digest"
     export KITWARE_APT_KEY_URL="https://example.invalid/kitware.asc"
@@ -106,6 +109,7 @@ assert_not_exported() {
 
     [ "${DEEP_LEARN_VIRTENV_DIR}" = "${CURR_HOME_DIR}/deep_learn_pyenv" ]
     [ "${CMAKE_APT_PIN_VER}" = "4.4.2-0kitware1ubuntu24.04.1" ]
+    [ "${TORCH_SETUPTOOLS_REQ}" = "setuptools<82" ]
     [[ "${PIP_BOOTSTRAP_WHEEL_URL}" == https://files.pythonhosted.org/packages/*/pip-*-py3-none-any.whl ]]
     [[ "${PIP_BOOTSTRAP_WHEEL_SHA256}" =~ ^[a-f0-9]{64}$ ]]
     [[ "${KITWARE_APT_KEY_URL}" == https://apt.kitware.com/* ]]
